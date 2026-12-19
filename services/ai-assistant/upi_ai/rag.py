@@ -213,9 +213,12 @@ class DocStore:
                 except OllamaError as e:
                     log.warning("Embedding paused, %d done this round: %s", done, e)
                     return done
+                if len(vectors) != len(rows):
+                    log.warning("Embedding paused: asked for %d vectors, got %d", len(rows), len(vectors))
+                    return done
                 with conn.cursor() as cur:
                     cur.executemany("UPDATE ai.doc_chunks SET embedding = %s WHERE id = %s",
-                                    [(_vec(v), r[0]) for v, r in zip(vectors, rows)])
+                                    [(_vec(v), r[0]) for v, r in zip(vectors, rows, strict=True)])
                 done += len(rows)
 
     def stats(self) -> dict:

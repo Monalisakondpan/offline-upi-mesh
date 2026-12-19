@@ -86,7 +86,7 @@ def evaluate(model, tok, rows, device, label: str) -> dict:
     t0 = time.time()
     answers = generate_all(model, tok, rows, device)
     results = [score(a, r["tx"]) | {"answer": a, "expected": r["messages"][-1]["content"]}
-               for a, r in zip(answers, rows)]
+               for a, r in zip(answers, rows, strict=True)]
     summary = summarize(results) | {"model": label, "seconds": round(time.time() - t0, 1)}
     print(f"[eval] {label}: {json.dumps(summary)}")
     for r in results[:3]:
