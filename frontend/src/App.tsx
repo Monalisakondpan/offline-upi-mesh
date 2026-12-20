@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { LoginPage } from './features/auth/LoginPage'
+import { HistoryPage } from './features/transactions/HistoryPage'
+import { TransactionDetailPage } from './features/transactions/TransactionDetailPage'
 import { ComingSoon } from './pages/ComingSoon'
 import { HomePage } from './pages/HomePage'
 import { NotFound } from './pages/NotFound'
@@ -15,8 +17,8 @@ export default function App() {
           <Route element={<RequireRole role="USER" />}>
             <Route index element={<HomePage />} />
             <Route path="pay" element={<ComingSoon title="Send money" part="F3" text="A payment form, then a live animation of your encrypted packet hopping phone to phone until it settles." />} />
-            <Route path="history" element={<ComingSoon title="History" part="F2" text="Every payment with search, filters and status badges." />} />
-            <Route path="history/:id" element={<ComingSoon title="Payment detail" part="F2" text="A timeline of what happened to one payment and the route it took." />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="history/:id" element={<TransactionDetailPage />} />
           </Route>
           <Route element={<RequireRole role="ADMIN" />}>
             <Route path="admin" element={<ComingSoon title="Overview" part="F4" text="Live charts: payments per second, settled vs rejected, queue size." />} />

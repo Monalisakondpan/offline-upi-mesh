@@ -6,11 +6,21 @@ import com.demo.upimesh.model.PaymentInstruction;
 import com.demo.upimesh.model.Transaction;
 import com.demo.upimesh.model.TransactionRepository;
 import com.demo.upimesh.model.TransactionStatus;
+import com.demo.upimesh.model.TransactionPage;
+import com.demo.upimesh.model.TransactionSearch;
+import com.demo.upimesh.model.TransactionSummary;
 import com.demo.upimesh.model.TransactionView;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -106,6 +116,45 @@ public class LedgerService {
     @Transactional(readOnly = true)
     public List<TransactionView> recentFor(String vpa) {
         return transactions.findLatestInvolving(vpa).stream().map(TransactionView::from).toList();
+    }
+
+    /**
+     * A filtered, paged list, newest first. {@code vpa} limits it to one user's
+     * payments (null for an admin, who sees everyone's). The user filter and the
+     * newest-first order are what the (vpa, received_at DESC) indexes from V4 serve.
+     */
+    @Transactional(readOnly = true)
+    public TransactionPage search(String vpa, TransactionSearch s) {
+        Specification<Transaction> spec = (root, query, cb) -> {
+            List<Predicate> where = new ArrayList<>();
+            if (vpa != null) {
+                where.add(switch (s.direction()) {
+                    case SENT -> cb.equal(root.get("senderVpa"), vpa);
+                    case RECEIVED -> cb.equal(root.get("receiverVpa"), vpa);
+                    case ALL -> cb.or(cb.equal(root.get("senderVpa"), vpa), cb.equal(root.get("receiverVpa"), vpa));
+                });
+            }
+            if (!s.statuses().isEmpty()) {
+                where.add(root.get("status").in(s.statuses()));
+            }
+            String text = s.text() == null ? "" : s.text().trim().toLowerCase(Locale.ROOT);
+            if (!text.isEmpty()) {
+                String like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                List<Predicate> any = new ArrayList<>(List.of(
+                        cb.like(cb.lower(root.get("senderVpa")), like, '\\'),
+                        cb.like(cb.lower(root.get("receiverVpa")), like, '\\')));
+                if (text.matches("\\d{1,18}")) {
+                    any.add(cb.equal(root.get("id"), Long.parseLong(text)));
+                }
+                where.add(cb.or(any.toArray(Predicate[]::new)));
+            }
+            return cb.and(where.toArray(Predicate[]::new));
+        };
+        PageRequest pageRequest = PageRequest.of(s.page(), s.size(),
+                Sort.by(Sort.Order.desc("receivedAt"), Sort.Order.desc("id")));
+        Page<Transaction> page = transactions.findAll(spec, pageRequest);
+        return new TransactionPage(page.map(TransactionSummary::from).getContent(),
+                s.page(), s.size(), page.getTotalElements(), page.getTotalPages());
     }
 
     /** Has this packet reached the backend (in any state)? */

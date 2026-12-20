@@ -31,7 +31,9 @@ export function mockFetch(routes: Record<string, [number, unknown]>) {
   const calls: { url: string; init?: RequestInit }[] = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init })
-    const hit = routes[`${init?.method ?? 'GET'} ${url}`]
+    const method = init?.method ?? 'GET'
+    // Exact URL first, then the path without its query string.
+    const hit = routes[`${method} ${url}`] ?? routes[`${method} ${url.split('?')[0]}`]
     if (!hit) return new Response(JSON.stringify({ error: 'not_found', message: 'Not found.' }), { status: 404 })
     return new Response(hit[1] === undefined ? '' : JSON.stringify(hit[1]), { status: hit[0] })
   }))

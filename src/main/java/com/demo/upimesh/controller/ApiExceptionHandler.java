@@ -6,6 +6,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -23,6 +24,13 @@ public class ApiExceptionHandler {
                 .map(f -> f.getKey() + ": " + f.getValue()).orElse("Invalid request");
         return ResponseEntity.badRequest().body(Map.of(
                 "error", "validation_failed", "message", first, "fields", fields));
+    }
+
+    /** A query or path parameter of the wrong type, e.g. {@code ?page=abc}. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> wrongType(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "error", "invalid_parameter", "message", "Parameter '" + e.getName() + "' has the wrong type."));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

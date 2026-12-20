@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Copy, Lock, Network, ReceiptText, Send, Wallet } from 'lucide-react'
+import { ArrowRight, Check, Copy, Lock, Network, ReceiptText, Send, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card } from '../components/ui/Card'
 import { ErrorNote, PageHeader, Spinner } from '../components/ui/States'
 import { formatINR } from '../lib/format'
-import { meQuery } from '../lib/queries'
+import { TransactionRow } from '../features/transactions/TransactionRow'
+import { directoryQuery, meQuery, searchQuery } from '../lib/queries'
 
 function greeting(hour = new Date().getHours()) {
   if (hour < 12) return 'Good morning'
@@ -15,6 +16,8 @@ function greeting(hour = new Date().getHours()) {
 
 export function HomePage() {
   const me = useQuery(meQuery)
+  const recent = useQuery(searchQuery({ q: '', direction: 'ALL', status: 'ALL', page: 0, size: 5 }))
+  const names = useQuery(directoryQuery).data
   const [copied, setCopied] = useState(false)
 
   if (me.isPending) return <Spinner label="Loading your account" />
@@ -86,6 +89,28 @@ export function HomePage() {
           </ul>
         </Card>
       </div>
+
+      <Card className="mt-5 p-2 sm:p-3">
+        <div className="flex items-center justify-between px-3 pt-2 pb-1">
+          <h2 className="text-lg font-bold text-ink">Recent payments</h2>
+          <Link to="/history" className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
+            View all <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+        {recent.isPending ? (
+          <div className="px-3 py-4"><Spinner label="Loading payments" /></div>
+        ) : recent.isError ? (
+          <div className="p-3"><ErrorNote>{recent.error.message}</ErrorNote></div>
+        ) : recent.data.items.length === 0 ? (
+          <p className="px-3 py-6 text-sm text-muted">No payments yet. Send your first one!</p>
+        ) : (
+          <ul>
+            {recent.data.items.map((tx) => (
+              <TransactionRow key={tx.id} tx={tx} myVpa={me.data.vpa ?? ''} names={names} />
+            ))}
+          </ul>
+        )}
+      </Card>
     </>
   )
 }
