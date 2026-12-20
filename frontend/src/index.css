@@ -1,0 +1,106 @@
+@import 'tailwindcss';
+
+/*
+ * Palette: Back in Black #16131F, Mountain Heather #F0D9E4, Decanting #C1A0AC,
+ * Funkie Friday #4A3F4B, Moonscape #806C79. Status colours are muted additions.
+ * Every text/background pair used is at least 4.5:1 (WCAG AA); Moonscape is only
+ * used for icons, lines and large text (3.6-3.8:1).
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #16131f;
+  --surface: #221d2b;
+  --raised: #2e2738;
+  --border: #4a3f4b;
+  --text: #f0d9e4;
+  --muted: #c1a0ac;
+  --subtle: #806c79;
+  --accent: #c1a0ac;
+  --accent-hover: #f0d9e4;
+  --on-accent: #16131f;
+  --ok: #a8c5a2;
+  --bad: #e3a1a6;
+  --warn: #e8c58f;
+  --info: #b9b4dc;
+  --ok-text: #a8c5a2;
+  --bad-text: #e3a1a6;
+  --warn-text: #e8c58f;
+  --info-text: #b9b4dc;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f0d9e4;
+  --surface: #faf1f5;
+  --raised: #e7cad7;
+  --border: #c1a0ac;
+  --text: #16131f;
+  --muted: #4a3f4b;
+  --subtle: #806c79;
+  --accent: #4a3f4b;
+  --accent-hover: #16131f;
+  --on-accent: #f0d9e4;
+  --ok: #a8c5a2;
+  --bad: #e3a1a6;
+  --warn: #e8c58f;
+  --info: #b9b4dc;
+  --ok-text: #2f6b3a;
+  --bad-text: #9b2f3f;
+  --warn-text: #7a5414;
+  --info-text: #4b4689;
+}
+
+@theme inline {
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Montserrat', system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+  --color-ok-text: var(--ok-text);
+  --color-bad-text: var(--bad-text);
+  --color-warn-text: var(--warn-text);
+  --color-info-text: var(--info-text);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
