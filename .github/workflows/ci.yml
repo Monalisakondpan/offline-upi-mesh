@@ -169,7 +169,7 @@ jobs:
           - { service: mesh-simulator,       context: services/mesh-simulator }
           - { service: notification-service, context: services/notification-service }
           - { service: ai-assistant,         context: ., file: services/ai-assistant/Dockerfile }
-          - { service: web,                  context: frontend }
+          - { service: web,                  context: frontend, file: frontend/Dockerfile }
     permissions:
       contents: read
       packages: write          # push to ghcr.io
