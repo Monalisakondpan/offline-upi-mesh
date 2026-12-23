@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/root/.m2 \
  && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination extracted
 
 # --------------------------------------------------------------- 2. runtime
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:24-jre-alpine
 
 # Security fixes published since the base image was built (BusyBox, OpenSSL, ...).
 # Fixed numeric ids: Kubernetes can then check "not root" (runAsNonRoot) and
