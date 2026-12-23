@@ -116,3 +116,39 @@ export interface FlushResponse {
   uploadsAttempted: number
   results: UploadResult[]
 }
+
+export interface AdminStats {
+  total: number
+  inFlight: number
+  byStatus: Record<TxStatus, number>
+}
+
+export interface ActivityBucket {
+  /** Start of the minute, UTC. */
+  minute: string
+  settled: number
+  rejected: number
+  failed: number
+  settledAmount: number
+}
+
+export interface QueueInfo {
+  consumers: number
+  messages: number
+}
+
+export interface Pipeline {
+  mode: string
+  outboxUnpublished: number
+  outboxEntries: number
+  settlementQueue?: QueueInfo
+  deadLetterQueue?: QueueInfo
+}
+
+export interface ReconcileReport {
+  at: string
+  accounts: number
+  mismatches: number
+  totalBalance: number
+  details: { vpa: string; balance: number; expected: number; ok: boolean }[]
+}

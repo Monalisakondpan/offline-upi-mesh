@@ -47,6 +47,7 @@ function byDay(items: TransactionSummary[]) {
  */
 export function HistoryPage() {
   const myVpa = useAuth((s) => s.session?.vpa) ?? ''
+  const admin = useAuth((s) => s.session?.role) === 'ADMIN'
   const [params, setParams] = useSearchParams()
   const direction = oneOf(params.get('direction'), DIRECTIONS, 'ALL')
   const status = oneOf(params.get('status'), STATUSES, 'ALL')
@@ -83,7 +84,10 @@ export function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="History" subtitle="Every payment you sent or received, newest first." />
+      <PageHeader
+        title={admin ? 'All payments' : 'History'}
+        subtitle={admin ? 'Every payment in the system, newest first.' : 'Every payment you sent or received, newest first.'}
+      />
 
       <Card className="mb-5 space-y-4">
         <label className="relative block">
@@ -99,7 +103,7 @@ export function HistoryPage() {
           />
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <div role="radiogroup" aria-label="Direction" className="inline-flex rounded-xl border border-line bg-bg p-1">
+          {!admin && <div role="radiogroup" aria-label="Direction" className="inline-flex rounded-xl border border-line bg-bg p-1">
             {DIRECTIONS.map((d) => (
               <button
                 key={d.value}
@@ -114,7 +118,7 @@ export function HistoryPage() {
                 {d.label}
               </button>
             ))}
-          </div>
+          </div>}
           <div role="radiogroup" aria-label="Status" className="flex flex-wrap gap-2">
             {STATUSES.map((s) => (
               <button

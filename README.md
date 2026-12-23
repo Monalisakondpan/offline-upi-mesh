@@ -446,6 +446,7 @@ All `/api/**` calls except login and the server key need `Authorization: Bearer 
 | POST | `/api/bridge/ingest` | logged in (60/min) | **The production endpoint.** Real bridges POST here (202 when queued) |
 | GET | `/api/admin/pipeline` | ADMIN | Queue depth, workers, dead letters, outbox backlog |
 | GET | `/api/admin/stats` | ADMIN | Payments per state, from the database (same answer from any replica) |
+| GET | `/api/admin/activity?minutes=60` | ADMIN | Finished payments per minute (5–180 min) by outcome, for the live chart; uses the `(status, received_at)` index |
 | GET/POST | `/api/admin/idempotency`, `/api/admin/idempotency/clear` | ADMIN | Duplicate-check cache size / clear it |
 | POST | `/api/admin/reconcile` | ADMIN | Run the ledger reconciliation now |
 | POST | `/api/ai/chat` | logged in (10/min) | *ai-assistant:* `{message}` → agent answer, the tool calls it made, the docs it used |
@@ -508,7 +509,7 @@ Run all tests:
 mvnw.cmd test
 ```
 
-194 tests: 89 across the three Java services (payment-service 68, mesh-simulator 16, notification-service 5), 54 in the Python ai-assistant (`cd services/ai-assistant && pytest`) and 51 in the React web app (`cd frontend && npm test`), plus a 7-scenario evaluation of the AI agent against the real model ([docs/ai.md](docs/ai.md)), a k6 load test ([docs/load-testing.md](docs/load-testing.md)) and a Kubernetes deploy in CI. `PostgresIntegrationTest`, `RedisIntegrationTest` and `RabbitIntegrationTest` run against real PostgreSQL 17, Redis 8 and RabbitMQ 4 containers via Testcontainers (skipped if Docker isn't running); the rest use H2 and in-memory stores. Every push runs them all on GitHub Actions ([docs/ci-cd.md](docs/ci-cd.md)). Highlights:
+201 tests: 91 across the three Java services (payment-service 70, mesh-simulator 16, notification-service 5), 54 in the Python ai-assistant (`cd services/ai-assistant && pytest`) and 56 in the React web app (`cd frontend && npm test`), plus a 7-scenario evaluation of the AI agent against the real model ([docs/ai.md](docs/ai.md)), a k6 load test ([docs/load-testing.md](docs/load-testing.md)) and a Kubernetes deploy in CI. `PostgresIntegrationTest`, `RedisIntegrationTest` and `RabbitIntegrationTest` run against real PostgreSQL 17, Redis 8 and RabbitMQ 4 containers via Testcontainers (skipped if Docker isn't running); the rest use H2 and in-memory stores. Every push runs them all on GitHub Actions ([docs/ci-cd.md](docs/ci-cd.md)). Highlights:
 
 - **`singlePacketDeliveredByThreeBridgesSettlesExactlyOnce`** — the headline test. Three threads, one packet, simultaneous delivery. Asserts exactly one `SETTLED`, two `DUPLICATE_DROPPED`, and that the sender's balance changed by exactly the amount once.
 - **`tamperedCiphertextIsRejected`** / **`tamperedPacketIsStoredAsFailed`** — flip a byte in the ciphertext; the result is `INVALID` and a `RECEIVED → FAILED` row with nothing from the packet stored.

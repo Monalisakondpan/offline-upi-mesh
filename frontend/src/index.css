@@ -27,6 +27,11 @@
   --bad-text: #e3a1a6;
   --warn-text: #e8c58f;
   --info-text: #b9b4dc;
+  /* Chart series for payment outcomes. Validated (dataviz validator, dark surface
+     #221D2B): lightness band, chroma, colour-blind separation >= 12, contrast >= 3:1. */
+  --chart-settled: #14a3b8;
+  --chart-failed: #c97a2e;
+  --chart-rejected: #c4507a;
 }
 
 [data-theme='light'] {
@@ -49,6 +54,10 @@
   --bad-text: #9b2f3f;
   --warn-text: #7a5414;
   --info-text: #4b4689;
+  /* Same roles, own steps for the light surface #FAF1F5 (all checks pass). */
+  --chart-settled: #0085a8;
+  --chart-failed: #bf6a1c;
+  --chart-rejected: #a8335a;
 }
 
 @theme inline {
@@ -72,6 +81,9 @@
   --color-bad-text: var(--bad-text);
   --color-warn-text: var(--warn-text);
   --color-info-text: var(--info-text);
+  --color-chart-settled: var(--chart-settled);
+  --color-chart-failed: var(--chart-failed);
+  --color-chart-rejected: var(--chart-rejected);
 }
 
 @layer base {

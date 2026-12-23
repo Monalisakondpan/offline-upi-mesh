@@ -44,6 +44,7 @@ export function LiveUpdates() {
         const event = JSON.parse(msg.body) as PaymentEvent
         void queryClient.invalidateQueries({ queryKey: ['me'] })
         void queryClient.invalidateQueries({ queryKey: ['transactions'] })
+        if (role === 'ADMIN') void queryClient.invalidateQueries({ queryKey: ['admin'] })
         push(describe(event, role === 'ADMIN' ? null : vpa, namesRef.current))
       })
     }

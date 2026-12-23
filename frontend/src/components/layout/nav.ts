@@ -1,4 +1,4 @@
-import { House, LayoutDashboard, Network, ReceiptText, Send, Sparkles, Users, Workflow, type LucideIcon } from 'lucide-react'
+import { House, LayoutDashboard, List, Network, ReceiptText, Send, Sparkles, Users, Workflow, type LucideIcon } from 'lucide-react'
 import type { Role } from '../../lib/types'
 
 export interface NavItem {
@@ -19,6 +19,7 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
   ADMIN: [
     { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: '/admin/payments', label: 'Payments', icon: List },
     { to: '/admin/accounts', label: 'Accounts', icon: Users },
     { to: '/admin/pipeline', label: 'Pipeline', icon: Workflow },
     { to: '/mesh', label: 'Mesh', icon: Network },

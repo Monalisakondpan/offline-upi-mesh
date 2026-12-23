@@ -25,10 +25,11 @@ describe('route guards and navigation', () => {
     expect(screen.queryByRole('heading', { name: 'Accounts' })).not.toBeInTheDocument()
   })
 
-  it('keeps admins out of user pages', () => {
+  it('keeps admins out of user pages', async () => {
     signInAs('ADMIN')
+    mockFetch({})
     renderAt(<App />, '/history')
-    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
   })
 
   it('shows each role its own menu', () => {

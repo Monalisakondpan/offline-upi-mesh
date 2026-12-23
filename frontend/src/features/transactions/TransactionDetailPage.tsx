@@ -17,11 +17,12 @@ export function TransactionDetailPage() {
   const tx = useQuery(transactionQuery(id))
   const names = useQuery(directoryQuery).data
   const myVpa = useAuth((s) => s.session?.vpa) ?? ''
+  const admin = useAuth((s) => s.session?.role) === 'ADMIN'
 
   return (
     <>
-      <Link to="/history" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Back to history
+      <Link to={admin ? '/admin/payments' : '/history'} className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+        <ArrowLeft className="size-4" aria-hidden /> Back to {admin ? 'all payments' : 'history'}
       </Link>
       {tx.isPending ? (
         <Spinner label="Loading payment" />
@@ -57,7 +58,11 @@ function Detail({ tx, myVpa, names }: { tx: Transaction; myVpa: string; names: M
         <Card className="bg-raised p-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted">
-              {sent ? 'You paid' : 'You received from'} <span className="font-semibold text-ink">{name(other)}</span>
+              {!myVpa ? (
+                <><span className="font-semibold text-ink">{name(tx.senderVpa)}</span> paid <span className="font-semibold text-ink">{name(tx.receiverVpa)}</span></>
+              ) : (
+                <>{sent ? 'You paid' : 'You received from'} <span className="font-semibold text-ink">{name(other)}</span></>
+              )}
             </p>
             <StatusBadge status={tx.status} />
           </div>

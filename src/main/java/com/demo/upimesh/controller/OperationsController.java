@@ -1,5 +1,6 @@
 package com.demo.upimesh.controller;
 
+import com.demo.upimesh.model.ActivityBucket;
 import com.demo.upimesh.model.TransactionRepository;
 import com.demo.upimesh.model.TransactionStatus;
 import com.demo.upimesh.service.IdempotencyService;
@@ -7,15 +8,19 @@ import com.demo.upimesh.jobs.ReconciliationService;
 import com.demo.upimesh.model.OutboxRepository;
 import com.demo.upimesh.queue.QueueConfig;
 import com.demo.upimesh.service.BridgeIngestionService;
+import com.demo.upimesh.service.LedgerService;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.QueueInformation;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** ADMIN only (SecurityConfig: /api/admin/**). Operational views for the demo. */
@@ -29,16 +34,30 @@ public class OperationsController {
     private final ObjectProvider<AmqpAdmin> amqpAdmin;
     private final TransactionRepository transactions;
     private final IdempotencyService idempotency;
+    private final LedgerService ledger;
 
     public OperationsController(ReconciliationService reconciliation, OutboxRepository outbox,
                                 BridgeIngestionService bridge, ObjectProvider<AmqpAdmin> amqpAdmin,
-                                TransactionRepository transactions, IdempotencyService idempotency) {
+                                TransactionRepository transactions, IdempotencyService idempotency,
+                                LedgerService ledger) {
         this.reconciliation = reconciliation;
         this.outbox = outbox;
         this.bridge = bridge;
         this.amqpAdmin = amqpAdmin;
         this.transactions = transactions;
         this.idempotency = idempotency;
+        this.ledger = ledger;
+    }
+
+    /** Finished payments per minute for the last {@code minutes} (5 to 180), oldest first. */
+    @GetMapping("/activity")
+    public ResponseEntity<?> activity(@RequestParam(defaultValue = "60") int minutes) {
+        if (minutes < 5 || minutes > 180) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "invalid_parameter", "message", "minutes must be between 5 and 180."));
+        }
+        List<ActivityBucket> buckets = ledger.activity(minutes);
+        return ResponseEntity.ok(buckets);
     }
 
     /**

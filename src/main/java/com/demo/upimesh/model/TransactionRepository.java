@@ -47,6 +47,18 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
     boolean existsByPacketHash(String packetHash);
 
     /**
+     * [minute, status, count, amount] rows for finished payments received since
+     * {@code since}. The status list plus the time range is what the V4
+     * (status, received_at) index serves: one range scan per status.
+     */
+    @Query(value = """
+            SELECT date_trunc('minute', received_at) AS bucket, status, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total
+            FROM transactions
+            WHERE status IN ('SETTLED', 'REJECTED', 'FAILED') AND received_at >= :since
+            GROUP BY date_trunc('minute', received_at), status""", nativeQuery = true)
+    List<Object[]> activitySince(@Param("since") java.time.Instant since);
+
+    /**
      * A user's latest payments, sent or received. PostgreSQL answers this with
      * the two (vpa, received_at DESC) indexes from V4, combined.
      */

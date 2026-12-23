@@ -1,4 +1,5 @@
 import { LogOut } from 'lucide-react'
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useLogout } from '../../features/auth/useLogout'
 import { LiveIndicator } from '../../features/live/LiveIndicator'
@@ -7,6 +8,7 @@ import { initials } from '../../lib/format'
 import { useAuth } from '../../store/auth'
 import { Logo } from '../ui/Logo'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { Spinner } from '../ui/States'
 import { Toaster } from '../ui/Toaster'
 import { NAV } from './nav'
 
@@ -88,11 +90,13 @@ export function AppShell() {
         </header>
 
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
-          <Outlet />
+          <Suspense fallback={<Spinner label="Loading page" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface md:hidden" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}

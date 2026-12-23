@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { LoginPage } from './features/auth/LoginPage'
@@ -10,6 +11,12 @@ import { HomePage } from './pages/HomePage'
 import { NotFound } from './pages/NotFound'
 import { RequireAuth, RequireRole } from './routes/guards'
 
+// Admin pages carry the chart library: loaded only when an admin opens them,
+// so users never download it.
+const OverviewPage = lazy(() => import('./features/admin/OverviewPage').then((m) => ({ default: m.OverviewPage })))
+const AccountsPage = lazy(() => import('./features/admin/AccountsPage').then((m) => ({ default: m.AccountsPage })))
+const PipelinePage = lazy(() => import('./features/admin/PipelinePage').then((m) => ({ default: m.PipelinePage })))
+
 export default function App() {
   return (
     <Routes>
@@ -20,13 +27,15 @@ export default function App() {
             <Route index element={<HomePage />} />
             <Route path="pay" element={<SendPage />} />
             <Route path="history" element={<HistoryPage />} />
-            <Route path="history/:id" element={<TransactionDetailPage />} />
           </Route>
           <Route element={<RequireRole role="ADMIN" />}>
-            <Route path="admin" element={<ComingSoon title="Overview" part="F4" text="Live charts: payments per second, settled vs rejected, queue size." />} />
-            <Route path="admin/accounts" element={<ComingSoon title="Accounts" part="F4" text="All accounts, balances, and unlocking a locked UPI PIN." />} />
-            <Route path="admin/pipeline" element={<ComingSoon title="Pipeline" part="F4" text="Queue health, failed messages and reconciliation." />} />
+            <Route path="admin" element={<OverviewPage />} />
+            <Route path="admin/payments" element={<HistoryPage />} />
+            <Route path="admin/accounts" element={<AccountsPage />} />
+            <Route path="admin/pipeline" element={<PipelinePage />} />
           </Route>
+          {/* Both roles: a user sees their own payments (404 otherwise), an admin any. */}
+          <Route path="history/:id" element={<TransactionDetailPage />} />
           <Route path="mesh" element={<MeshPage />} />
           <Route path="assistant" element={<ComingSoon title="Assistant" part="F5" text="Chat with the AI assistant about your payments." />} />
           <Route path="*" element={<NotFound />} />

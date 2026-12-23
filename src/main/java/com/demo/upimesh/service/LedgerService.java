@@ -1,5 +1,6 @@
 package com.demo.upimesh.service;
 
+import com.demo.upimesh.model.ActivityBucket;
 import com.demo.upimesh.model.OutboxEntry;
 import com.demo.upimesh.model.OutboxRepository;
 import com.demo.upimesh.model.PaymentInstruction;
@@ -18,7 +19,13 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.Map;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -155,6 +162,49 @@ public class LedgerService {
         Page<Transaction> page = transactions.findAll(spec, pageRequest);
         return new TransactionPage(page.map(TransactionSummary::from).getContent(),
                 s.page(), s.size(), page.getTotalElements(), page.getTotalPages());
+    }
+
+    /**
+     * Finished payments per minute over the last {@code minutes} minutes, oldest
+     * first, with empty minutes included so a chart has no gaps.
+     */
+    @Transactional(readOnly = true)
+    public List<ActivityBucket> activity(int minutes) {
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MINUTES);
+        Instant since = now.minus(minutes - 1L, ChronoUnit.MINUTES);
+        Map<Instant, long[]> counts = new HashMap<>();
+        Map<Instant, BigDecimal> settledAmount = new HashMap<>();
+        for (Object[] row : transactions.activitySince(since)) {
+            Instant minute = toInstant(row[0]);
+            long[] c = counts.computeIfAbsent(minute, m -> new long[3]);
+            long n = ((Number) row[2]).longValue();
+            switch (TransactionStatus.valueOf((String) row[1])) {
+                case SETTLED -> {
+                    c[0] += n;
+                    settledAmount.merge(minute, new BigDecimal(row[3].toString()), BigDecimal::add);
+                }
+                case REJECTED -> c[1] += n;
+                default -> c[2] += n;
+            }
+        }
+        List<ActivityBucket> out = new ArrayList<>(minutes);
+        for (Instant m = since; !m.isAfter(now); m = m.plus(1, ChronoUnit.MINUTES)) {
+            long[] c = counts.getOrDefault(m, new long[3]);
+            out.add(new ActivityBucket(m, c[0], c[1], c[2], settledAmount.getOrDefault(m, BigDecimal.ZERO)));
+        }
+        return out;
+    }
+
+    /** Native queries return the minute as whichever JDBC type the database uses. */
+    private static Instant toInstant(Object value) {
+        return switch (value) {
+            case Instant i -> i;
+            case OffsetDateTime o -> o.toInstant();
+            case java.sql.Timestamp t -> t.toInstant();
+            case java.time.ZonedDateTime z -> z.toInstant();
+            case java.time.LocalDateTime l -> l.toInstant(java.time.ZoneOffset.UTC);
+            default -> throw new IllegalStateException("Unexpected minute type " + value.getClass());
+        };
     }
 
     /** Has this packet reached the backend (in any state)? */
