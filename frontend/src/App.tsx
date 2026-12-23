@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { LoginPage } from './features/auth/LoginPage'
+import { MeshPage } from './features/mesh/MeshPage'
+import { SendPage } from './features/pay/SendPage'
 import { HistoryPage } from './features/transactions/HistoryPage'
 import { TransactionDetailPage } from './features/transactions/TransactionDetailPage'
 import { ComingSoon } from './pages/ComingSoon'
@@ -16,7 +18,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route element={<RequireRole role="USER" />}>
             <Route index element={<HomePage />} />
-            <Route path="pay" element={<ComingSoon title="Send money" part="F3" text="A payment form, then a live animation of your encrypted packet hopping phone to phone until it settles." />} />
+            <Route path="pay" element={<SendPage />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="history/:id" element={<TransactionDetailPage />} />
           </Route>
@@ -25,7 +27,7 @@ export default function App() {
             <Route path="admin/accounts" element={<ComingSoon title="Accounts" part="F4" text="All accounts, balances, and unlocking a locked UPI PIN." />} />
             <Route path="admin/pipeline" element={<ComingSoon title="Pipeline" part="F4" text="Queue health, failed messages and reconciliation." />} />
           </Route>
-          <Route path="mesh" element={<ComingSoon title="Mesh" part="F3" text="The phones of the mesh and the packets they carry, updated live." />} />
+          <Route path="mesh" element={<MeshPage />} />
           <Route path="assistant" element={<ComingSoon title="Assistant" part="F5" text="Chat with the AI assistant about your payments." />} />
           <Route path="*" element={<NotFound />} />
         </Route>

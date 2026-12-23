@@ -48,6 +48,15 @@ http {
     limit_req_status 429;
     limit_conn_zone $binary_remote_addr zone=conn_ip:10m;
 
+    # The port the browser used (8088 in Compose, 8090 in Kubernetes), from its
+    # Host header. Sent as X-Forwarded-Port on /ws: behind this proxy the
+    # notification service would otherwise assume port 80 and reject the
+    # browser's Origin (http://localhost:8088) as cross-origin.
+    map $http_host $client_port {
+        "~:(?<p>[0-9]+)$" $p;
+        default           80;
+    }
+
     map $http_upgrade $connection_upgrade {
         default upgrade;
         ''      close;
@@ -122,10 +131,15 @@ http {
         location = /ws {
             # proxy_set_header here REPLACES the server-level list (nginx does not
             # merge them), so the common headers are repeated.
-            proxy_set_header Host              $host;
+            # The notification service accepts a WebSocket only when the browser's
+            # Origin (http://localhost:8088) matches the host and port it was
+            # reached on: $http_host keeps the port ($host drops it), and
+            # X-Forwarded-Port stops it assuming port 80.
+            proxy_set_header Host              $http_host;
             proxy_set_header X-Request-ID      $rid;
             proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Forwarded-Port  $client_port;
             proxy_set_header Upgrade           $http_upgrade;
             proxy_set_header Connection        $connection_upgrade;
             proxy_read_timeout 1h;        # STOMP heartbeats keep it alive

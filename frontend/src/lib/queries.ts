@@ -9,12 +9,17 @@ export const meQuery = queryOptions({
   staleTime: 15_000,
 })
 
-/** UPI ID -> name. Changes rarely, so it is cached for 5 minutes. */
-export const directoryQuery = queryOptions({
+/** Everyone you can pay. Changes rarely, so it is cached for 5 minutes. */
+export const contactsQuery = queryOptions({
   queryKey: ['directory'],
   queryFn: ({ signal }) => api<Contact[]>('/api/directory', { signal }),
   staleTime: 5 * 60_000,
-  select: (list) => new Map(list.map((c) => [c.vpa, c.holderName])),
+})
+
+/** The same data (same cache entry) as UPI ID -> name. */
+export const directoryQuery = queryOptions({
+  ...contactsQuery,
+  select: (list: Contact[]) => new Map(list.map((c) => [c.vpa, c.holderName])),
 })
 
 export type Direction = 'ALL' | 'SENT' | 'RECEIVED'

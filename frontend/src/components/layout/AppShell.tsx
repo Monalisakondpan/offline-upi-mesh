@@ -1,10 +1,13 @@
 import { LogOut } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { useLogout } from '../../features/auth/useLogout'
+import { LiveIndicator } from '../../features/live/LiveIndicator'
+import { LiveUpdates } from '../../features/live/LiveUpdates'
 import { initials } from '../../lib/format'
 import { useAuth } from '../../store/auth'
 import { Logo } from '../ui/Logo'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { Toaster } from '../ui/Toaster'
 import { NAV } from './nav'
 
 /**
@@ -18,6 +21,8 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+      <LiveUpdates />
+      <Toaster />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-on-accent">
         Skip to content
       </a>
@@ -59,6 +64,7 @@ export function AppShell() {
             {session.role === 'ADMIN' ? 'Operator console' : 'Offline payments over a Bluetooth mesh'}
           </span>
           <div className="flex items-center gap-1">
+            <LiveIndicator />
             <ThemeToggle />
             <div className="ml-1 flex items-center gap-2 rounded-xl px-2 py-1" title={session.vpa ?? session.username}>
               <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">

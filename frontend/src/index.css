@@ -104,3 +104,22 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Popups slide in; packets glide across the mesh. Both are skipped for people
+   who asked their system for less motion. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 0.2s ease-out; }
+
+@keyframes bank-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+.bank-pulse { animation: bank-pulse 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-in, .bank-pulse { animation: none; }
+  .mesh-packet { display: none; }
+}

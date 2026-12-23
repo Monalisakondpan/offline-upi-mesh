@@ -15,7 +15,15 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': { target: backend, changeOrigin: true },
-      '/ws': { target: backend, ws: true, changeOrigin: true },
+      // The notification service accepts WebSockets from its own origin only. In
+      // production the app and /ws share the gateway's origin; in development the
+      // page is on :5180, so the proxy presents the backend's origin instead.
+      '/ws': {
+        target: backend,
+        ws: true,
+        changeOrigin: true,
+        configure: (proxy) => proxy.on('proxyReqWs', (req) => req.setHeader('origin', backend)),
+      },
     },
   },
   preview: { port: 5181, strictPort: true },

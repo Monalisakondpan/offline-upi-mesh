@@ -65,3 +65,54 @@ export interface Contact {
   vpa: string
   holderName: string
 }
+
+/** Pushed over the WebSocket when a payment reaches a final state. */
+export interface PaymentEvent {
+  transactionId: number
+  status: 'SETTLED' | 'REJECTED' | 'FAILED'
+  reason: string | null
+  senderVpa: string
+  receiverVpa: string
+  amount: number
+  completedAt: string
+  processingMillis: number
+}
+
+export interface MeshDevice {
+  deviceId: string
+  hasInternet: boolean
+  packetCount: number
+  /** First 8 characters of each packet id. */
+  packetIds: string[]
+}
+
+export interface MeshState {
+  devices: MeshDevice[]
+  notYetAtBank: number
+}
+
+export interface SendResponse {
+  packetId: string
+  ciphertextPreview: string
+  ttl: number
+  injectedAt: string
+}
+
+export interface GossipResponse {
+  transfers: number
+  deviceCounts: Record<string, number>
+}
+
+export interface UploadResult {
+  bridgeNode: string
+  packetId: string
+  outcome: 'ACCEPTED' | 'SETTLED' | 'REJECTED' | 'DUPLICATE_DROPPED' | 'ERROR' | string
+  reason: string
+  /** -1 when the bank did not create a transaction (duplicate or error). */
+  transactionId: number
+}
+
+export interface FlushResponse {
+  uploadsAttempted: number
+  results: UploadResult[]
+}
