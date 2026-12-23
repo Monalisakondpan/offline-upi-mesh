@@ -102,8 +102,8 @@ duplicate protection. (The database's unique `packet_hash` would still catch the
 
 ## Caching
 
-Each logged-in dashboard asks for its balance every 3 seconds, so `AccountService.get` is
-cached (**cache-aside**). Correctness rules:
+The balance is read on almost every page view and again after every live payment update, so
+`AccountService.get` is cached (**cache-aside**). Correctness rules:
 
 1. Settlement and PIN changes **evict** the affected accounts.
 2. Eviction happens **after the database transaction commits**. If it happened before, a

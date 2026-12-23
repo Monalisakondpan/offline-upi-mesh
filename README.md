@@ -4,14 +4,20 @@
 
 A Spring Boot backend that demonstrates **offline UPI payments routed through a Bluetooth-style mesh network**. You're in a basement with zero connectivity. You send your friend ₹500. Your phone encrypts the payment, broadcasts it to nearby phones, and the packet hops device-to-device until *some* phone walks outside, gets 4G, and silently uploads it to this backend. The backend decrypts, deduplicates, and settles.
 
-This repo is the **server side** of that system, plus a software simulator of the mesh so you can demo the whole flow on a single laptop without any real Bluetooth hardware.
+This repo is the **server side** of that system, a **React web app** to use it, and a software simulator of the mesh, so you can demo the whole flow on a single laptop without any real Bluetooth hardware.
+
+| Send money: the packet hops phone to phone, then the bridge uploads it | Operator console: live activity, by outcome |
+|---|---|
+| ![Send money](docs/images/send.png) | ![Admin overview](docs/images/admin-overview.png) |
+| **History** with search and filters | **The mesh** (light theme) |
+| ![History](docs/images/history.png) | ![Mesh](docs/images/mesh-light.png) |
 
 ---
 
 ## Table of Contents
 
 1. [What this demo proves](#what-this-demo-proves)
-2. [How to run it](#how-to-run-it)
+2. [How to run it](#how-to-run-it) (and [the web app](#the-web-app))
 3. [The demo flow (step by step)](#the-demo-flow-step-by-step)
 4. [Architecture](#architecture)
 5. [The three hard problems and how they're solved](#the-three-hard-problems-and-how-theyre-solved)
@@ -47,13 +53,19 @@ that answers questions about your own payments with your own permissions, an **M
 Claude Code or Claude Desktop can use the bank, and a **QLoRA fine-tuned** 0.5B model that
 explains payments ([docs/ai.md](docs/ai.md)).
 
+The **web app** (`frontend/`) is React 19 + TypeScript (strict) with TanStack Query for
+server-state caching, Zustand for session and theme, Tailwind CSS and Recharts. It follows
+payments live over WebSocket, has separate pages for users and the operator, a light and a
+dark theme, and is tested with Vitest (component tests) and **Playwright** (real Chromium
+against the full stack, with an **axe** accessibility scan of every page).
+
 **Start with [docs/system-design.md](docs/system-design.md)**, then [docs/ai.md](docs/ai.md),
 [docs/kubernetes.md](docs/kubernetes.md), [docs/security.md](docs/security.md),
 [docs/queues-and-jobs.md](docs/queues-and-jobs.md),
 [docs/indexing.md](docs/indexing.md), [docs/monitoring.md](docs/monitoring.md),
 [docs/ci-cd.md](docs/ci-cd.md) and [docs/load-testing.md](docs/load-testing.md).
 
-You'll see all of it in the dashboard.
+You'll see all of it in the web app.
 
 ---
 
@@ -71,12 +83,12 @@ You'll see all of it in the dashboard.
 docker compose --profile app --profile monitoring up -d --build
 ```
 
-Builds the three service images and starts the gateway, 2× payment-service, a settlement
-worker, mesh-simulator, 2× notification-service, PostgreSQL, Redis, RabbitMQ, Prometheus and Grafana.
+Builds the images and starts the gateway, the web app, 2× payment-service, a settlement
+worker, mesh-simulator, 2× notification-service, the ai-assistant, PostgreSQL, Redis, RabbitMQ, Prometheus and Grafana.
 
 | Service | URL |
 |---|---|
-| Dashboard (through the gateway) | http://localhost:8080 |
+| **Web app** (through the gateway) | http://localhost:8080 |
 | RabbitMQ management | http://localhost:15673 (`upimesh`/`upimesh`) |
 | Grafana (live metrics) | http://localhost:3001 (view without login; `admin`/`admin` to edit) |
 | Prometheus (metrics, alerts) | http://localhost:9091 |
@@ -130,13 +142,12 @@ The first run downloads Maven (~10 MB) and all dependencies (~80 MB) — give it
 ./mvnw spring-boot:run
 ```
 
-### Open the dashboard
+Option B runs payment-service alone, for working on the backend: its API answers on
+**http://localhost:8080/api**. For the web app, the mesh and live updates, use Option A.
 
-Once you see `Started UpiMeshApplication in X.XXX seconds`, open:
+### Sign in
 
-**http://localhost:8080**
-
-You'll get a login screen. Click one of the demo logins to fill it in:
+Open the web app (**http://localhost:8080** with Option A, **:8090** on Kubernetes). You'll get a login screen. Click one of the demo logins to fill it in:
 
 | Login | Password | Role | UPI PIN |
 |---|---|---|---|
@@ -148,6 +159,32 @@ Tip: open a second browser window (or a private window) to be logged in as two p
 ### Stop the server
 
 `Ctrl+C` in the terminal.
+
+### The web app
+
+The stack above serves a production build of `frontend/`. To work on it with hot reload,
+start the stack (Option A), then:
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5180; /api and /ws go to the gateway on :8088
+```
+
+Set `BACKEND_URL` to use another gateway, e.g. `BACKEND_URL=http://localhost:8080 npm run dev`.
+
+| Command | What it does |
+|---|---|
+| `npm test` / `npm run test:coverage` | 64 component tests (Vitest, jsdom); coverage floor 85 % of lines |
+| `npm run e2e` | 10 browser tests (Playwright) against the running stack; `BASE_URL` picks the gateway |
+| `npm run screenshots` | Refreshes the pictures in `docs/images/` |
+| `npm run lint` / `npm run typecheck` / `npm run build` | oxlint, TypeScript strict, production build |
+
+Pages: **Home** (balance, recent payments), **Send** (the payment's trip across the mesh,
+animated, with a step-by-step mode), **History** (search and filters kept in the address),
+**payment details** (state timeline, AI explanation), **Mesh**, **Assistant** (AI chat), and
+for the operator **Overview** (live activity chart), **Payments**, **Accounts** (unlock a
+PIN, check the ledger) and **Pipeline** (queue depth, live).
 
 ### Run the tests
 
@@ -162,11 +199,11 @@ services: `mvnw.cmd -f services/mesh-simulator/pom.xml verify` and the same for 
 
 ## The demo flow (step by step)
 
-The dashboard has four buttons that walk through the full pipeline. The intended sequence:
+The web app walks through the full pipeline. The **Send** page runs all of it for you, and the **Mesh** page has a button for each stage. The intended sequence:
 
 ### Step 1 — Compose a payment
 
-Log in as a user. Choose the receiver, amount and your UPI PIN (`1234`). The sender is always you. Click **"📤 Inject into Mesh"**. Try a wrong PIN three times to see the account lock, then log in as `admin` to unlock it.
+Log in as a user and open **Send**. Choose the receiver, amount and your UPI PIN (`1234`); the sender is always you. Turn on **Step by step** to pause at each stage, then click **Send**. Try a wrong PIN three times to see the account lock, then log in as `admin` and unlock it on **Accounts**.
 
 **What actually happens on the backend:**
 - The server pretends to be the sender's phone.
@@ -179,7 +216,7 @@ You'll see `phone-sender` now holds 1 packet.
 
 ### Step 2 — Run gossip rounds
 
-Click **"🔄 Run Gossip Round"**. Then click it again.
+The Send page runs the gossip for you. To do it by hand, open **Mesh** and click **Gossip round**, twice.
 
 Each round, every device that holds a packet broadcasts it to every other device within "Bluetooth range" (which, in our simulator, means everyone). TTL decrements per hop.
 
@@ -189,9 +226,9 @@ In the real system this would happen organically as people walk past each other 
 
 ### Step 3 — Bridge node walks outside
 
-Click **"📡 Bridges Upload to Backend"**.
+The Send page does this next (or click **Bridge upload** on the Mesh page).
 
-`phone-bridge` is the only device with `hasInternet=true`. The dashboard simulates that phone walking outside and getting 4G. It POSTs every packet it holds to `/api/bridge/ingest`.
+`phone-bridge` is the only device with `hasInternet=true`. The app simulates that phone walking outside and getting 4G. It POSTs every packet it holds to `/api/bridge/ingest`.
 
 The backend pipeline runs:
 1. Hash the ciphertext (`SHA-256`).
@@ -200,7 +237,7 @@ The backend pipeline runs:
 4. Verify freshness (signedAt within 24 hours).
 5. Run the debit/credit in a single DB transaction.
 
-Watch the **Account Balances** table — money has moved. Watch the **Transaction Ledger** — a new row appears, with its state history (`RECEIVED → DECRYPTED → SETTLED`). Try sending more than Dave's ₹500 to see `REJECTED (insufficient_funds)`.
+The Send page shows **Payment settled**, the receiver gets a live notification (open a second window signed in as them), and **View details** shows the state history (`RECEIVED → DECRYPTED → SETTLED`). Balances on **Home** have moved. Try sending more than Dave's ₹500 to see `REJECTED (insufficient_funds)`.
 
 ### Step 4 — Demonstrate idempotency (the killer feature)
 
@@ -208,9 +245,9 @@ Reset the mesh. Inject a single packet. Run gossip 2 times. Now **all 5 devices 
 
 To really see idempotency in action, modify `MeshSimulatorService.java` to seed multiple bridge devices, or just:
 
-1. Click "Inject" once.
-2. Click "Gossip" twice.
-3. Click "Flush Bridges" — only `phone-bridge` is a bridge in the default seed, so just one upload happens.
+1. Send one payment with **Step by step** on, and stop after the first step.
+2. On **Mesh**, click **Gossip round** twice.
+3. Click **Bridge upload**. Only `phone-bridge` is a bridge in the default seed, so just one upload happens.
 
 To exercise the *concurrent duplicate* case properly, run the test:
 ```cmd
@@ -226,11 +263,12 @@ This test creates one packet, fires 3 threads at `BridgeIngestionService.ingest(
 **Services** (full design, trade-offs and failure modes: [docs/system-design.md](docs/system-design.md)):
 
 ```
-browser ─► gateway (NGINX) ─┬─ /api/mesh, /api/demo ─► mesh-simulator ×1 ─┐ uploads go back
+browser ─► gateway (NGINX) ─┬─ / (pages) ────────────► web ×2 (React app: static files on NGINX)
+                            ├─ /api/mesh, /api/demo ─► mesh-simulator ×1 ─┐ uploads go back
                             │                                              │ through the gateway
                             ├─ /ws ──────────────────► notification-service ×2 ◄── RabbitMQ upi.events
                             ├─ /api/ai ──────────────► ai-assistant ×1 ──► Ollama (host) · pgvector · bank API (user's token)
-                            └─ everything else ──────► payment-service ×2..4 ──► RabbitMQ queue ──► settlement-worker ×1..4
+                            └─ /api/** (the rest) ───► payment-service ×2..4 ──► RabbitMQ queue ──► settlement-worker ×1..4
                                                          PostgreSQL · Redis
 ```
 
@@ -371,11 +409,16 @@ offline-upi-mesh/
 ├── pom.xml, src/                            payment-service (+ settlement-worker role): Spring Boot 3.5, Java 21
 ├── services/mesh-simulator/                 the simulated phones (own pom, own tests)
 ├── services/notification-service/           WebSocket live updates (own pom, own tests)
+├── services/ai-assistant/                   Python FastAPI: RAG over docs/, tool-using agent, MCP server
+├── finetune/                                QLoRA fine-tuning: dataset, training, evaluation, Colab notebook
+├── frontend/                                React + TypeScript web app (Vite); Dockerfile + nginx/ for its image
+│   ├── src/features/                        One folder per area: auth, pay, transactions, mesh, live, admin, assistant
+│   └── e2e/                                 Playwright browser tests against the full stack (+ axe)
 ├── gateway/nginx.conf.template              API gateway: routing, load balancing, rate limits, request ids
 ├── Dockerfile                               One multi-stage, non-root image recipe for every service
 ├── docker-compose.yml                       Full stack; profiles: app, monitoring
 ├── k8s/                                     Kubernetes: kustomize manifests, HPAs, PDBs, deploy.sh
-├── .github/workflows/ci.yml                 CI/CD: test ×3 → images ×3 (ghcr, Trivy) → compose smoke + k6 → kind deploy
+├── .github/workflows/ci.yml                 CI/CD: tests (Java, Python, web) → images ×5 (ghcr, Trivy) → compose smoke + Playwright + k6 → kind deploy
 ├── .github/dependabot.yml                   Weekly dependency update PRs
 ├── monitoring/prometheus/                   Scrape config (DNS discovery of every replica) + 12 alert rules
 ├── monitoring/grafana/                      Provisioned data source + "UPI Offline Mesh" dashboard
@@ -393,7 +436,6 @@ offline-upi-mesh/
     ├── resources/
     │   ├── application.properties           PostgreSQL, Redis, RabbitMQ, JWT, rate limits, role, jobs
     │   ├── db/migration/V1..V8__*.sql       Flyway migrations: tables, indexes, seed data, outbox, shedlock
-    │   └── templates/dashboard.html         The interactive demo UI (served by payment-service)
     └── java/com/demo/upimesh/
         ├── model/                           Entities, repositories, the payment state machine
         ├── crypto/                          RSA keypair (shared by all replicas) + hybrid decrypt
@@ -427,7 +469,7 @@ All `/api/**` calls except login and the server key need `Authorization: Bearer 
 
 | Method | Path | Who | What it does |
 |---|---|---|---|
-| GET | `/` | anyone | Dashboard HTML |
+| GET | `/` and any path outside `/api`, `/ws` | anyone | The web app (the `web` service; unknown paths get `index.html`) |
 | POST | `/api/auth/login` | anyone (5/min per IP) | `{username, password}` → access token |
 | POST | `/api/auth/logout` | logged in | Revokes the current token |
 | GET | `/api/server-key` | anyone | Server's RSA public key + fingerprint |
@@ -509,7 +551,7 @@ Run all tests:
 mvnw.cmd test
 ```
 
-209 tests: 91 across the three Java services (payment-service 70, mesh-simulator 16, notification-service 5), 54 in the Python ai-assistant (`cd services/ai-assistant && pytest`) and 64 in the React web app (`cd frontend && npm test`), plus a 7-scenario evaluation of the AI agent against the real model ([docs/ai.md](docs/ai.md)), a k6 load test ([docs/load-testing.md](docs/load-testing.md)) and a Kubernetes deploy in CI. `PostgresIntegrationTest`, `RedisIntegrationTest` and `RabbitIntegrationTest` run against real PostgreSQL 17, Redis 8 and RabbitMQ 4 containers via Testcontainers (skipped if Docker isn't running); the rest use H2 and in-memory stores. Every push runs them all on GitHub Actions ([docs/ci-cd.md](docs/ci-cd.md)). Highlights:
+209 tests: 91 across the three Java services (payment-service 70, mesh-simulator 16, notification-service 5), 54 in the Python ai-assistant (`cd services/ai-assistant && pytest`) and 64 in the React web app (`cd frontend && npm test`), plus 10 Playwright browser tests that drive the real app against the full stack with an axe accessibility scan (`npm run e2e`), a 7-scenario evaluation of the AI agent against the real model ([docs/ai.md](docs/ai.md)), a k6 load test ([docs/load-testing.md](docs/load-testing.md)) and a Kubernetes deploy in CI. `PostgresIntegrationTest`, `RedisIntegrationTest` and `RabbitIntegrationTest` run against real PostgreSQL 17, Redis 8 and RabbitMQ 4 containers via Testcontainers (skipped if Docker isn't running); the rest use H2 and in-memory stores. Every push runs them all on GitHub Actions ([docs/ci-cd.md](docs/ci-cd.md)). Highlights:
 
 - **`singlePacketDeliveredByThreeBridgesSettlesExactlyOnce`** — the headline test. Three threads, one packet, simultaneous delivery. Asserts exactly one `SETTLED`, two `DUPLICATE_DROPPED`, and that the sender's balance changed by exactly the amount once.
 - **`tamperedCiphertextIsRejected`** / **`tamperedPacketIsStoredAsFailed`** — flip a byte in the ciphertext; the result is `INVALID` and a `RECEIVED → FAILED` row with nothing from the packet stored.
@@ -531,6 +573,7 @@ mvnw.cmd test
 - **`ReconciliationTest`** — balances agree with the ledger; money added outside the ledger is detected.
 - **`SecurityTest`** — forged tokens, logout revocation, paying from someone else's account (403), probing others' transactions (404), admin-only endpoints.
 - **`wrongPinsLockTheAccountUntilAdminUnlocks`**, **`settlementEvictsCachedBalances`**, **`fourthLoginAttemptInAMinuteIsRateLimited`**.
+- **Playwright** (`frontend/e2e/`) — sign in through the form; a payment crosses the mesh and settles while the receiver, in a second browser, gets the live notification; a wrong PIN is refused; history filters survive a reload; users cannot open admin pages; the ledger check passes; the theme is remembered; no serious accessibility issue on any page.
 - **`RedisIntegrationTest`** — `SET NX EX` claims, 3 bridges at once through Redis, token bucket script, revoked-token TTL, cached JSON without the PIN hash.
 
 ---
@@ -575,13 +618,13 @@ For a college / portfolio project: name the concept honestly as **"mesh-routed d
 
 **Port 8080 already in use** — Docker: start with `APP_PORT=8088`. From source: change `server.port` in `application.properties`.
 
-**Live updates don't arrive, but payments settle** — check `docker compose --profile app ps notification-service`; the dashboard still refreshes every 5 s without it.
+**Live updates don't arrive, but payments settle** — check `docker compose --profile app ps notification-service`; pages still load fresh data when opened, and the top bar shows **Offline** instead of **Live**.
 
 **`Connection to localhost:5434 refused`** / **`Unable to connect to Redis`** — the containers aren't running. Start Docker Desktop, then `docker compose up -d`.
 
 **Login says "Too many requests"** — the login limit is 5 attempts per minute per IP. Wait a minute.
 
-**Dashboard keeps returning to the login screen** — your token expired (60 minutes) or the server's `JWT_SECRET` changed. Log in again.
+**The web app keeps returning to the login screen** — your token expired (60 minutes) or the server's `JWT_SECRET` changed. Log in again.
 
 **Port 5434 already in use** — Change the left side of `"127.0.0.1:5434:5432"` in `docker-compose.yml`, and set `DB_URL=jdbc:postgresql://localhost:<port>/upimesh` before starting the app.
 

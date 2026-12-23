@@ -18,13 +18,14 @@ echo "==> Deploying to context: $CONTEXT"
 
 # 1. Images (Docker Desktop's Kubernetes uses the local Docker images directly;
 #    kind needs them loaded into its node).
-IMAGES=(upimesh/payment-service:local upimesh/mesh-simulator:local upimesh/notification-service:local upimesh/ai-assistant:local)
+IMAGES=(upimesh/payment-service:local upimesh/mesh-simulator:local upimesh/notification-service:local upimesh/ai-assistant:local upimesh/web:local)
 if [[ "${1:-}" != "--no-build" ]]; then
   echo "==> Building images"
   docker build -q -t upimesh/payment-service:local .
   docker build -q -t upimesh/mesh-simulator:local -f Dockerfile services/mesh-simulator
   docker build -q -t upimesh/notification-service:local -f Dockerfile services/notification-service
   docker build -q -t upimesh/ai-assistant:local -f services/ai-assistant/Dockerfile .
+  docker build -q -t upimesh/web:local frontend
 fi
 if [[ "$CONTEXT" == kind-* ]]; then
   kind load docker-image --name "${CONTEXT#kind-}" "${IMAGES[@]}"
@@ -66,7 +67,7 @@ kubectl apply -k k8s
 echo "==> Waiting for rollouts"
 for s in statefulset/postgres statefulset/rabbitmq deployment/redis \
          deployment/payment-service deployment/settlement-worker \
-         deployment/mesh-simulator deployment/notification-service deployment/ai-assistant \
+         deployment/mesh-simulator deployment/notification-service deployment/ai-assistant deployment/web \
          deployment/gateway; do
   kubectl -n "$NS" rollout status "$s" --timeout=300s
 done

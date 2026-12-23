@@ -7,28 +7,30 @@ public repositories).
 push / PR
    │
    ▼
- test ×3 (matrix) ────────┬─────────────────────────┬──────────────────────────────┐
- payment-service          │                         │                              │
- mesh-simulator           ▼                         ▼                              ▼
- notification-service     image ×3                  smoke                          kubernetes
- mvnw verify:             • one Dockerfile,         • docker compose: gateway,     • kubeconform: every
-  • 83 tests                each service's folder     2× API, worker, mesh,          manifest vs the K8s
-  • real PG/Redis/Rabbit  • push to ghcr.io           2× notifications             schemas
-    (Testcontainers)        (main only)             • 401s from every service      • kind cluster
-  • JaCoCo ≥ 70% lines    • Trivy CVE scan          • one payment end to end:      • k8s/deploy.sh
-    per service                                       send → gossip → upload       • a payment settles
-                                                      → queue → SETTLED              through the gateway
-                                                    • both API replicas answer       Service
-                                                    • k6: 20 payments/s for 30 s   • HPAs + metrics-server
+ test ×3 (matrix)  ─┐
+ test-ai (Python)   ├────────────┬──────────────────────────────┬──────────────────────────────┐
+ test-web (React)  ─┘            │                              │                              │
+                                 ▼                              ▼                              ▼
+ mvnw verify, pytest,           image ×5                        smoke                          kubernetes
+ npm lint/types/vitest:         • payment, mesh, notifications, • docker compose: gateway,     • kubeconform: every
+  • real PG/Redis/Rabbit          ai-assistant, web               web, 2× API, worker, mesh,     manifest vs the K8s
+    (Testcontainers)            • push to ghcr.io                 2× notifications               schemas
+  • coverage gates:               (main only)                   • 401s from every service      • kind cluster
+    Java ≥ 70 %, Python ≥ 80 %, • Trivy CVE scan                • one payment end to end       • k8s/deploy.sh
+    web ≥ 85 % lines                                            • both API replicas answer     • a payment settles
+                                                                • Playwright: real Chromium      through the gateway
+                                                                  drives the web app + axe       Service; web app served
+                                                                • k6: 20 payments/s for 30 s   • HPAs + metrics-server
 ```
 
 | Stage | What it proves |
 |---|---|
 | **test** | Each service is correct on its own: unit tests, integration tests on the real engines, contract tests between services, and the coverage gate. |
-| **image** | Each service packages with the same `Dockerfile`. On `main` the images are published as `ghcr.io/<owner>/offline-upi-mesh/<service>:latest` and `:<git-sha>`. |
-| **smoke** | The *assembled system* works through the gateway: routing, auth in every service, load balancing, and payments settling under load. |
+| **image** | Each Java service packages with the same `Dockerfile`; the web app is built by Node and served by unprivileged NGINX (`frontend/Dockerfile`). On `main` the images are published as `ghcr.io/<owner>/offline-upi-mesh/<service>:latest` and `:<git-sha>`. |
+| **smoke** | The *assembled system* works through the gateway: routing, auth in every service, load balancing, and payments settling under load. **Playwright** then drives the real web app in Chromium: sign in, send a payment across the mesh until it settles, the receiver's live notification, a wrong PIN refused, history filters, admin pages, theme, and an **axe** accessibility scan of each page (fails on any serious or critical issue). |
 | **kubernetes** | The manifests are valid and actually run: the whole system comes up on a real Kubernetes cluster and settles a payment. |
 | **test-ai** | The Python ai-assistant: 54 tests (agent loop with a scripted model, the user-token security rules, API, MCP server with a real MCP client, RAG on a real pgvector via Testcontainers), coverage gate 80% (currently 91%). |
+| **test-web** | The React app: oxlint, TypeScript strict type check (app, config and browser tests), 64 component tests in jsdom with a coverage floor of 85 % of lines (currently 93 %), and the production build. |
 | **finetune-smoke** | The fine-tuning code still works: dataset, scoring, LoRA training, evaluation and merge run with a tiny random model on CPU. The real training runs on a Colab GPU. |
 
 The smoke stage also checks the AI service without any model on the runner: health
@@ -46,6 +48,12 @@ Docker layer caching (`type=gha`) and the Maven cache keep repeat runs fast.
 - Runs as **non-root** uid 10001 (fixed, so Kubernetes can verify it); `-XX:MaxRAMPercentage=75` sizes the heap from the
   container's memory limit; `ExitOnOutOfMemoryError` lets Docker restart it cleanly.
 - `HEALTHCHECK` on `/actuator/health/liveness`.
+
+The **web** image is also two stages: Node builds the static files, and only those plus
+NGINX ship (116 MB as Docker Desktop reports it, against 440 MB for a Java service). It runs as uid 101 on a read-only filesystem, sends a strict
+Content-Security-Policy (scripts only from its own origin), caches the hashed files in
+`/assets/` for a year and `index.html` never, and answers any unknown path with
+`index.html` so client-side routes survive a reload.
 
 ## Supply chain
 

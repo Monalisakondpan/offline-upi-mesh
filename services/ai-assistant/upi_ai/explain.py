@@ -2,8 +2,8 @@
 
 Model routing: the fine-tuned model ("upi-explainer", see finetune/) is used when it
 is installed in Ollama. Otherwise the general chat model is used with a few worked
-examples in the prompt (few-shot). The response says which one answered, so the
-two can be compared side by side in the dashboard.
+examples in the prompt (few-shot). The response says which one answered, and the web
+app shows it under the explanation.
 """
 from __future__ import annotations
 

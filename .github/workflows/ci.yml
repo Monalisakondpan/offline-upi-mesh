@@ -1,10 +1,12 @@
 # CI/CD pipeline. Runs on every push and pull request.
 #
 #   test (×3 Java services) ─┐
-#   test-ai (Python: RAG,     ├─► images (×4) ──► (main only) push to ghcr.io + Trivy scan
-#     agent, MCP, pgvector)  ─┤
-#   finetune-smoke            ├─► full-stack smoke + load test (docker compose + gateway + k6)
-#     (training pipeline)     └─► Kubernetes: deploy to a throwaway kind cluster, end-to-end payment
+#   test-ai (Python: RAG,     ├─► images (×5) ──► (main only) push to ghcr.io + Trivy scan
+#     agent, MCP, pgvector)   │
+#   test-web (React: lint,   ─┤
+#     types, unit, build)     ├─► full-stack smoke: gateway checks, Playwright browser tests, k6 load test
+#   finetune-smoke            └─► Kubernetes: deploy to a throwaway kind cluster, end-to-end payment
+#     (training pipeline)
 #
 # Free on public repositories. No secrets needed: GITHUB_TOKEN can push to
 # this repository's own GitHub Container Registry namespace.
@@ -95,6 +97,39 @@ jobs:
           python -m coverage report --format=total 2>/dev/null \
             | xargs -I{} echo "### ai-assistant: line coverage {}%" >> "$GITHUB_STEP_SUMMARY" || true
 
+  test-web:
+    name: Test web app (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check (app, config and browser tests)
+        run: npm run typecheck
+      # Component tests in jsdom; fails below the coverage floor in vite.config.ts.
+      - name: Unit and component tests with coverage
+        run: npm run test:coverage
+      - name: Production build
+        run: npx vite build
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-web
+          path: frontend/coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
   finetune-smoke:
     name: Fine-tuning pipeline smoke test (CPU)
     runs-on: ubuntu-latest
@@ -123,7 +158,7 @@ jobs:
 
   image:
     name: Image ${{ matrix.service }}
-    needs: [test, test-ai]
+    needs: [test, test-ai, test-web]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -134,6 +169,7 @@ jobs:
           - { service: mesh-simulator,       context: services/mesh-simulator }
           - { service: notification-service, context: services/notification-service }
           - { service: ai-assistant,         context: ., file: services/ai-assistant/Dockerfile }
+          - { service: web,                  context: frontend }
     permissions:
       contents: read
       packages: write          # push to ghcr.io
@@ -184,8 +220,8 @@ jobs:
           category: trivy-${{ matrix.service }}
 
   smoke:
-    name: Full stack smoke + load test
-    needs: [test, test-ai]
+    name: Full stack smoke + browser tests + load test
+    needs: [test, test-ai, test-web]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -196,12 +232,15 @@ jobs:
       GATEWAY_RPS: "2000"
     steps:
       - uses: actions/checkout@v7
-      - name: Start everything (gateway, 2× payment-service, worker, mesh-simulator, 2× notification-service, ai-assistant)
+      - name: Start everything (gateway, web, 2× payment-service, worker, mesh-simulator, 2× notification-service, ai-assistant)
         run: docker compose --profile app up -d --build --wait --wait-timeout 400
       - name: Health, login, routing and load balancing through the gateway
         run: |
           set -e
-          curl -fsS localhost:8080/ -o /dev/null
+          # The web app, and its client-side routes (any path falls back to index.html)
+          curl -fsS localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS localhost:8080/history/1 | grep -q '<div id="root">'
+          curl -fsS -D - -o /dev/null localhost:8080/ | grep -qi '^content-security-policy:'
           curl -fsS localhost:8080/gateway/health
           TOKEN=$(curl -fsS -H 'Content-Type: application/json' \
                -d '{"username":"alice","password":"demo1234"}' localhost:8080/api/auth/login | jq -r .accessToken)
@@ -240,6 +279,29 @@ jobs:
           # The agent needs a model: a clear 503, not a hang or a 500
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" \
                -H 'Content-Type: application/json' -d '{"message":"hi"}' localhost:8080/api/ai/chat)" = 503
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Real Chromium against the real stack: sign in, send a payment across the mesh and
+      # watch it settle, the receiver's live notification, history filters, admin pages,
+      # theme, and an axe accessibility scan on every page.
+      - name: Browser tests (Playwright)
+        working-directory: frontend
+        env:
+          BASE_URL: http://localhost:8080
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
       - name: k6 load test through the gateway (20 encrypted payments/s for 30 s)
         run: |
           mkdir -p k6-out && chmod 777 k6-out
@@ -263,7 +325,7 @@ jobs:
 
   kubernetes:
     name: Kubernetes (kind) deploy + end-to-end
-    needs: [test, test-ai]
+    needs: [test, test-ai, test-web]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -297,6 +359,7 @@ jobs:
           done
           echo "transaction $TX: $S"; test "$S" = SETTLED
           curl -fsS $G/api/ai/health | jq -e '.database == true'
+          curl -fsS $G/ | grep -q '<div id="root">'   # the web app
       - name: Autoscalers are wired up
         run: |
           kubectl -n upimesh get hpa

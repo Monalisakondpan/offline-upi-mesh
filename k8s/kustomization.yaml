@@ -31,6 +31,7 @@ resources:
   - mesh-simulator.yaml
   - notification-service.yaml
   - ai-assistant.yaml
+  - web.yaml
   - gateway.yaml
   - ../gateway          # ConfigMap gateway-nginx from gateway/nginx.conf.template
 
@@ -44,4 +45,6 @@ images:
   - name: upimesh/notification-service
     newTag: local
   - name: upimesh/ai-assistant
+    newTag: local
+  - name: upimesh/web
     newTag: local

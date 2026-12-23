@@ -34,5 +34,14 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     restoreMocks: true,
+    include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/test/**', 'src/**/*.test.{ts,tsx}', 'src/main.tsx'],
+      reporter: ['text-summary', 'html'],
+      // A floor, not a target: CI fails if coverage drops below it.
+      thresholds: { lines: 85, functions: 80, branches: 75, statements: 85 },
+    },
   },
 })

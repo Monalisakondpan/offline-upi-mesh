@@ -10,7 +10,7 @@ phones and bridges:
 4. ~10% of packets are uploaded a second time by another bridge, so the
    duplicate check runs under load.
 
-A second scenario plays 5 people refreshing the dashboard (`/api/me`, `/api/transactions`).
+A second scenario plays 5 people refreshing their home page (`/api/me`, `/api/transactions`).
 Money moves ₹1 at a time between only **four** accounts, which is a deliberately
 hostile case: every payment competes for the same few rows.
 
@@ -49,7 +49,7 @@ Watch it live in Grafana (http://localhost:3001) while it runs.
 | Payments settled (from the ledger, after the queue drained) | **3,000 / 3,000** |
 | Errors / invalid / failed | 0 / 0 / 0 |
 | Upload p95 (bank answers 202 ACCEPTED) | **49 ms** |
-| Dashboard reads p95 | 42 ms |
+| Home page reads p95 | 42 ms |
 | Queue empty after the last upload | immediately |
 | Uploads per API replica (`least_conn`) | 1,690 / 1,628 |
 | Duplicate uploads correctly dropped | 318 |

@@ -25,8 +25,8 @@ ollama pull qwen2.5:3b           # the agent's model, 1.9 GB (chosen by evaluati
 docker compose --profile app --profile monitoring up -d --build
 ```
 
-Open the dashboard and use the **🤖 AI Assistant** panel, or **🤖 Explain** on any
-ledger row. Without Ollama the service still starts: document search falls back to
+Open the web app and choose **Assistant** in the menu, or **Explain** on the page of any
+finished payment. Without Ollama the service still starts: document search falls back to
 keywords and AI answers return a clear `503 model_unavailable`.
 
 ## 1. RAG: answers grounded in the project's own documents
@@ -177,7 +177,7 @@ weights), which fits in a free Colab T4 GPU.
 **Model routing.** `GET /api/ai/explain/{id}` uses `upi-explainer` when it is
 installed in Ollama, and otherwise the general chat model with two worked examples in
 the prompt (few-shot). The response says which one answered (`"fineTuned": true/false`),
-and the dashboard shows it.
+and the payment page shows it under the explanation.
 
 **Run it:** open `finetune/finetune_colab.ipynb` in Google Colab (File → Open notebook →
 GitHub), choose a T4 GPU, Run all. Put the downloaded `upi-explainer-q8_0.gguf` in
@@ -197,7 +197,7 @@ Both models were scored on the same 120 held-out payments:
 
 The fine-tuned model also answered faster (96 s against 119 s for all 120). The 8-bit GGUF
 installed in Ollama keeps the score: re-scored on a laptop CPU it got 1.00 on the same 120
-payments, about 1.1 s per answer, and **Explain** in the dashboard now reports
+payments, about 1.1 s per answer, and **Explain** in the web app now reports
 `"model": "upi-explainer", "fineTuned": true` (1.4 s for a warm call, against about 6.5 s
 for the few-shot qwen2.5 3B fallback). A perfect score
 needs a caveat: the held-out payments are new payments (other users, amounts and ids) but they

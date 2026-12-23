@@ -38,12 +38,6 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- Thymeleaf for the demo dashboard UI -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
-
         <!-- JPA + PostgreSQL -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -96,16 +90,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp</artifactId>
-        </dependency>
-        <!-- Live dashboard: STOMP over WebSocket; the browser client is served locally (no CDN) -->
-        <dependency>
-            <groupId>org.webjars.npm</groupId>
-            <artifactId>stomp__stompjs</artifactId>
-            <version>7.5.0</version>
-        </dependency>
-        <dependency>
-            <groupId>org.webjars</groupId>
-            <artifactId>webjars-locator-lite</artifactId>
         </dependency>
         <!-- Background jobs run on one instance at a time, even with several replicas -->
         <dependency>

@@ -57,7 +57,6 @@ class SecurityTest {
 
     @Test
     void publicEndpointsNeedNoToken() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isOk());
         mvc.perform(get("/api/server-key")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.publicKey").isNotEmpty());
     }

@@ -51,7 +51,7 @@ import java.nio.charset.StandardCharsets;
  *
  * | Who                 | May                                                         |
  * |---------------------|-------------------------------------------------------------|
- * | anyone              | dashboard page, POST /api/auth/login, GET /api/server-key   |
+ * | anyone              | POST /api/auth/login, GET /api/server-key                   |
  * | USER                | see their own account and history                           |
  * | any logged-in user  | act as a bridge (upload packets)                            |
  * | ADMIN               | all accounts and transactions, unlock PINs, operations      |
@@ -81,9 +81,8 @@ public class SecurityConfig {
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/", "/favicon.ico", "/error").permitAll()
-                // STOMP client library for the dashboard, served from a local webjar (no CDN)
-                .requestMatchers(HttpMethod.GET, "/webjars/**").permitAll()
+                // The web app is a separate service (frontend/, behind the gateway).
+                .requestMatchers(HttpMethod.GET, "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/server-key").permitAll()
                 // Health and metrics are served on the separate management port (9081),

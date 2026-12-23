@@ -8,7 +8,7 @@ plus a deliberately slow BCrypt PIN check). Doing that inside the HTTP request m
 
 - the phone waits for work it does not care about (it only carries the packet);
 - a burst ties up web threads and database connections, and everyone's
-  dashboard slows down;
+  app slows down;
 - if the server is busy, the upload fails and the phone has to try again later.
 
 So the server **accepts** a packet in a few milliseconds and **settles** it in the background:
@@ -68,7 +68,7 @@ Intervals live in `application.properties` (`upi.jobs.*`).
 
 ## Live updates (WebSocket)
 
-The dashboard opens one **STOMP over WebSocket** connection to `/ws`, which the
+The web app opens one **STOMP over WebSocket** connection to `/ws`, which the
 gateway routes to **notification-service** (its own service since phase 4: see
 [system-design.md](system-design.md)).
 
@@ -83,9 +83,10 @@ gateway routes to **notification-service** (its own service since phase 4: see
   `upi.events`. Every instance has its own temporary queue on it and forwards
   events to its local browsers, so Bob is notified no matter which instance
   he is connected to or which one settled the payment.
-- The STOMP JavaScript client is a **webjar served by the app**. The dashboard
-  needs no internet, which fits a project about offline payments.
-- Polling remains as a slow (5 s) safety net for mesh devices and dropped connections.
+- The STOMP client (`@stomp/stompjs`) is bundled into the web app, so the page
+  loads nothing from the internet, which fits a project about offline payments.
+- A live event refreshes the cached balance and history on the spot. Polling is only a
+  safety net where it matters: the mesh page (3 s) and a payment still in progress (2 s).
 
 ## Load test results (queue mode)
 

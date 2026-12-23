@@ -6,7 +6,7 @@
 //      (the exact packet format of HybridCryptoService)
 //   3. POST it to /api/bridge/ingest; ~10% are uploaded a second time by another
 //      bridge to exercise the duplicate check under load
-// A second scenario reads balances and history like the dashboard does.
+// A second scenario reads balances and history like the web app's home page does.
 //
 // Queue mode (default): uploads return 202 ACCEPTED and workers settle them from
 // RabbitMQ. teardown() then waits for the queue to drain and takes the final
@@ -53,7 +53,7 @@ export const options = {
       executor: 'constant-arrival-rate', rate: RATE, timeUnit: '1s', duration: DURATION,
       preAllocatedVUs: 20, maxVUs: 100, exec: 'pay',
     },
-    dashboard_readers: {
+    home_readers: {
       executor: 'constant-vus', vus: 5, duration: DURATION, exec: 'read',
     },
   },
@@ -177,5 +177,5 @@ export function read(data) {
   ]);
   check(res[0], { 'me 200': (r) => r.status === 200 });
   check(res[1], { 'transactions 200': (r) => r.status === 200 });
-  sleep(1);   // a person looking at the dashboard, not a tight loop
+  sleep(1);   // a person looking at the home page, not a tight loop
 }

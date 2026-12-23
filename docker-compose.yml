@@ -188,6 +188,24 @@ services:
         limits: { memory: 256m }
     restart: unless-stopped
 
+  # The React web app (frontend/): static files served by an unprivileged nginx.
+  # No host port: the browser reaches it through the gateway, like everything else.
+  web:
+    profiles: ["app"]
+    build: ./frontend
+    image: upimesh/web:local
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: { memory: 32m }
+    restart: unless-stopped
+
   # API gateway + load balancer. The only service with a host port.
   gateway:
     profiles: ["app"]
@@ -198,6 +216,7 @@ services:
       mesh-simulator:       { condition: service_healthy }
       notification-service: { condition: service_healthy }
       ai-assistant:         { condition: service_healthy }
+      web:                  { condition: service_healthy }
     environment:
       NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx   # the template is a whole nginx.conf
       DNS_RESOLVER: 127.0.0.11                # Docker's internal DNS

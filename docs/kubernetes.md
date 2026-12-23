@@ -13,8 +13,8 @@ Docker Desktop's built-in cluster, and CI deploys it to a throwaway
    kubectl config use-context docker-desktop
    ./k8s/deploy.sh
    ```
-   This builds the three images, installs **metrics-server** (the autoscaler needs it), creates the secrets once (a random JWT key and passwords, plus the bank's RSA keypair), applies `k8s/` and waits until every pod is ready.
-3. Open **http://localhost:8090**. It's the same dashboard as the Compose stack on :8088. Both stacks can run at once, but they use separate databases.
+   This builds the five images (four services and the web app), installs **metrics-server** (the autoscaler needs it), creates the secrets once (a random JWT key and passwords, plus the bank's RSA keypair), applies `k8s/` and waits until every pod is ready.
+3. Open **http://localhost:8090**. It's the same web app as the Compose stack on :8088. Both stacks can run at once, but they use separate databases.
 
 To remove everything: `kubectl delete namespace upimesh`. The secrets and volumes are deleted too.
 
@@ -23,10 +23,12 @@ To remove everything: `kubectl delete namespace upimesh`. The secrets and volume
 ```
 namespace upimesh
 ├── gateway               Deployment ×2   Service type LoadBalancer :8090   PDB
+├── web                   Deployment ×2   Service   (static React app on NGINX)  PDB
 ├── payment-service       Deployment ×2   Service   HPA 2→4 (70 % CPU)      PDB
 ├── settlement-worker     Deployment ×1             HPA 1→4 (60 % CPU)      PDB
 ├── mesh-simulator        Deployment ×1   Service
 ├── notification-service  Deployment ×2   Service                           PDB
+├── ai-assistant          Deployment ×1   Service   (RAG, agent; Ollama on the host)
 ├── postgres              StatefulSet ×1  headless Service   2 Gi volume
 ├── rabbitmq              StatefulSet ×1  Service            1 Gi volume
 ├── redis                 Deployment ×1   Service            (no volume: rebuildable)

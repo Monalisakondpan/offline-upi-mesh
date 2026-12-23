@@ -2,7 +2,7 @@
 
 Every call carries the end user's own JWT. The assistant has no credentials of
 its own, so it can never read more than the person asking could read in the
-dashboard: a USER asking about someone else's payment gets the bank's 404.
+web app: a USER asking about someone else's payment gets the bank's 404.
 """
 from __future__ import annotations
 

@@ -79,6 +79,11 @@ http {
         server ai-assistant${SVC_SUFFIX}:8080 resolve;
         keepalive 8;
     }
+    upstream web_app {
+        zone web_app 64k;
+        server web${SVC_SUFFIX}:8080 resolve;
+    }
+
     upstream notification_service {
         zone notification_service 64k;
         least_conn;                       # spread long-lived sockets evenly
@@ -162,8 +167,14 @@ http {
             proxy_pass http://ai_assistant;
         }
 
-        location / {
+        # The rest of the API: payment-service.
+        location /api/ {
             proxy_pass http://payment_service;
+        }
+
+        # The web app: its files, and every client-side route (/history/42, /admin, ...).
+        location / {
+            proxy_pass http://web_app;
         }
     }
 }

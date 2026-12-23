@@ -22,12 +22,13 @@ the bank. The bank must:
                          ┌───────────────────────────── Docker Compose / Kubernetes ─────────────────────────────┐
                          │                                                                                        │
  browser ──HTTP/WS──► gateway (NGINX) ──┬── /api/mesh/**, /api/demo/** ──► mesh-simulator ×1                     │
- (dashboard)             │  routing      │                                   (simulated phones; encrypts,         │
+ (React app)             │  routing      │                                   (simulated phones; encrypts,         │
                          │  balancing    │                                    gossips, uploads THROUGH the gateway)│
+                         │               ├── / (pages, assets) ───────────► web ×2 (React app, static files)       │
  k6 / real phones ──────►│  rate limits  ├── /ws ─────────────────────────► notification-service ×2              │
                          │  request ids  │                                   (STOMP over WebSocket)    ▲            │
                          │               │                                                             │ upi.events│
-                         │               └── everything else ────────────► payment-service ×2..4 ─────┤ (fanout)  │
+                         │               └── /api/** (the rest) ─────────► payment-service ×2..4 ─────┤ (fanout)  │
                          │                                                   login/JWT, accounts,       │            │
                          │                                                   bridge uploads, admin      │            │
                          │                                                        │ outbox + publish    │            │
@@ -132,7 +133,7 @@ two account rows. For a real bank-sized load you would partition accounts
 | A worker mid-payment | Message not acknowledged → redelivered to another worker → payment row locked, finished payments skipped. | at-least-once + idempotent settle |
 | A payment that keeps failing | 3 attempts with back-off, then the **dead-letter queue**; Grafana alert fires. | poison-message isolation |
 | Redis | Rate limiting fails **open** (logged), dedup falls back to the database unique index, revocation checks fail open (logged). | Redis holds nothing that can't be rebuilt |
-| notification-service | Browsers reconnect (to any replica); the dashboard re-reads the ledger every 5 s anyway. | notifications are best-effort; the ledger is the truth |
+| notification-service | Browsers reconnect (to any replica) with back-off; pages still read the ledger when opened, and a payment's page polls until it is final. | notifications are best-effort; the ledger is the truth |
 | Postgres | Readiness probes fail → no traffic; nothing is accepted that cannot be recorded. | the ledger is the one thing that must not lie |
 | The bank's RSA key changes | Packets already in the mesh can't be decrypted → `INVALID`. So the key is **shared and stable**: one Secret in K8s, one volume with a file lock in Compose. | |
 

@@ -88,7 +88,7 @@ upload it at the same moment or the server restarts.
 
 After 3 wrong UPI PINs in a row the account's PIN is locked. While it is
 locked, every payment from that account is REJECTED with pin_locked, even if
-it carries the right PIN. Only an ADMIN can unlock it, from the dashboard or
+it carries the right PIN. Only an ADMIN can unlock it, from the Accounts page or
 with POST /api/admin/accounts/{vpa}/unlock-pin. The PIN itself is never stored;
 the bank keeps only a BCrypt hash.
 
@@ -99,7 +99,7 @@ the bank keeps only a BCrypt hash.
 - An ADMIN sees every account and payment, queue and system statistics, and
   can unlock PINs.
 - The AI assistant uses the logged-in person's own token for every lookup, so
-  it can never see more than that person could see in the dashboard.
+  it can never see more than that person could see in the app.
 
 ## Limits
 

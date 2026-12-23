@@ -23,15 +23,12 @@ export function TransactionRow({ tx, myVpa, names }: Props) {
       <Link
         to={`/history/${tx.id}`}
         className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-raised"
-        aria-label={neutral
-          ? `${name}, ${formatINR(tx.amount)}, ${tx.status.toLowerCase()}`
-          : `${sent ? 'Sent' : 'Received'} ${formatINR(tx.amount)} ${sent ? 'to' : 'from'} ${name}, ${tx.status.toLowerCase()}`}
       >
         <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${sent ? 'bg-raised text-accent' : 'bg-ok/20 text-ok-text'}`}>
           {sent ? <ArrowUpRight className="size-5" aria-hidden /> : <ArrowDownLeft className="size-5" aria-hidden />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-ink">{name}</span>
+          <span className="block truncate text-sm font-semibold text-ink">{!neutral && <span className="sr-only">{sent ? 'To ' : 'From '}</span>}{name}</span>
           <span className="block truncate text-xs text-muted">
             {neutral ? `#${tx.id}` : sent ? 'Sent' : 'Received'} · {formatTime(tx.receivedAt)}
             {tx.hopCount > 0 && ` · ${tx.hopCount} hop${tx.hopCount === 1 ? '' : 's'}`}

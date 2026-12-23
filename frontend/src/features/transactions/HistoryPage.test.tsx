@@ -21,8 +21,8 @@ describe('history page', () => {
       'GET /api/directory': [200, directory],
     })
     renderAt(<App />, '/history')
-    expect(await screen.findByRole('link', { name: /Received ₹80.00 from Carol, settled/ })).toHaveAttribute('href', '/history/2')
-    expect(screen.getByRole('link', { name: /Sent ₹9,000.00 to Bob, rejected/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /From\s*Carol.*₹80\.00.*Settled/ })).toHaveAttribute('href', '/history/2')
+    expect(screen.getByRole('link', { name: /To\s*Bob.*₹9,000\.00.*Rejected/ })).toBeInTheDocument()
     expect(screen.getByText('Showing 1–2 of 2')).toBeInTheDocument()
   })
 

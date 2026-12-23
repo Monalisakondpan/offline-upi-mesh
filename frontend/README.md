@@ -5,7 +5,7 @@ React + TypeScript front end for the offline-payments demo.
 | | |
 |---|---|
 | Stack | React 19, Vite, TypeScript (strict), React Router, TanStack Query (server cache), Zustand (session and theme), Tailwind CSS 4 |
-| Tests | Vitest + Testing Library |
+| Tests | Vitest + Testing Library (components), Playwright + axe (browser, against the full stack) |
 | Theme | Dark by default, light on toggle; colours in `src/index.css` checked for WCAG AA contrast |
 
 ## Run
@@ -27,7 +27,20 @@ Demo logins: `alice` / `bob` / `carol` / `dave` with password `demo1234`, or `ad
 |---|---|
 | `npm run dev` | Dev server with hot reload |
 | `npm test` | Unit and component tests |
-| `npm run typecheck` | TypeScript check |
+| `npm run typecheck` | TypeScript check (app, config, browser tests) |
+| `npm run lint` | oxlint |
+| `npm run test:coverage` | Tests with a coverage report in `coverage/` (fails below 85 % of lines) |
+| `npm run e2e` | Browser tests against the running stack (`BASE_URL`, default http://localhost:8088). First time: `npx playwright install chromium` |
+| `npm run screenshots` | Refreshes the README pictures in `../docs/images/` |
+| `npm run build` | Production build into `dist/` |
+
+## Production image
+
+`Dockerfile` builds the app with Node and serves `dist/` from unprivileged NGINX on port
+8080 (`nginx/nginx.conf`): a strict Content-Security-Policy, hashed assets cached for a
+year, `index.html` never cached, and every unknown path answered with `index.html` so
+client-side routes survive a reload. The gateway sends every path outside `/api` and
+`/ws` here.
 | `npm run lint` | oxlint |
 | `npm run build` | Production build into `dist/` |
 

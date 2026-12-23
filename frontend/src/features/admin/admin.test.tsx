@@ -77,7 +77,7 @@ describe('admin console', () => {
     renderAt(<App />, '/admin/payments')
     expect(await screen.findByRole('heading', { name: 'All payments' })).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Direction' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Carol → Bob, ₹40.00, settled' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Carol → Bob.*₹40\.00.*Settled/ })).toBeInTheDocument()
   })
 
   it('payment detail names both parties for an admin', async () => {
