@@ -152,3 +152,40 @@ export interface ReconcileReport {
   totalBalance: number
   details: { vpa: string; balance: number; expected: number; ok: boolean }[]
 }
+
+/** One tool call the AI agent made while answering. */
+export interface AgentStep {
+  tool: string
+  args: Record<string, unknown>
+  ok: boolean
+  ms: number
+  /** Fetched before the model ran (the question obviously needed it). */
+  prefetched: boolean
+  resultPreview: string
+}
+
+export interface ChatAnswer {
+  answer: string
+  model: string
+  turns: number
+  ms: number
+  steps: AgentStep[]
+  /** Help-document sections the answer drew on (RAG). */
+  sources: { source: string; section: string }[]
+}
+
+export interface Explanation {
+  paymentId: number
+  explanation: string
+  model: string
+  fineTuned: boolean
+  ms: number
+}
+
+export interface AiHealth {
+  status: string
+  database: boolean
+  ollama: boolean
+  models: { chat: boolean; embed: boolean; explainFineTuned: boolean }
+  index: { chunks: number; embeddedChunks: number } | null
+}

@@ -2,11 +2,11 @@ import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { LoginPage } from './features/auth/LoginPage'
+import { AssistantPage } from './features/assistant/AssistantPage'
 import { MeshPage } from './features/mesh/MeshPage'
 import { SendPage } from './features/pay/SendPage'
 import { HistoryPage } from './features/transactions/HistoryPage'
 import { TransactionDetailPage } from './features/transactions/TransactionDetailPage'
-import { ComingSoon } from './pages/ComingSoon'
 import { HomePage } from './pages/HomePage'
 import { NotFound } from './pages/NotFound'
 import { RequireAuth, RequireRole } from './routes/guards'
@@ -37,7 +37,7 @@ export default function App() {
           {/* Both roles: a user sees their own payments (404 otherwise), an admin any. */}
           <Route path="history/:id" element={<TransactionDetailPage />} />
           <Route path="mesh" element={<MeshPage />} />
-          <Route path="assistant" element={<ComingSoon title="Assistant" part="F5" text="Chat with the AI assistant about your payments." />} />
+          <Route path="assistant" element={<AssistantPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, Copy, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Card } from '../../components/ui/Card'
@@ -10,6 +10,7 @@ import { formatDateTime, formatDuration, formatINR } from '../../lib/format'
 import { directoryQuery, isFinal, transactionQuery } from '../../lib/queries'
 import type { Transaction, TxStatus } from '../../lib/types'
 import { useAuth } from '../../store/auth'
+import { ExplainCard } from '../assistant/ExplainCard'
 import { Timeline } from './Timeline'
 
 export function TransactionDetailPage() {
@@ -102,15 +103,7 @@ function Detail({ tx, myVpa, names }: { tx: Transaction; myVpa: string; names: M
             <Row label="Packet fingerprint"><Fingerprint hash={tx.packetHash} /></Row>
           </dl>
         </Card>
-        <Card className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-raised text-accent">
-            <Sparkles className="size-5" aria-hidden />
-          </span>
-          <div>
-            <p className="font-semibold text-ink">Explain this payment</p>
-            <p className="mt-1 text-sm text-muted">A plain-language explanation from the fine-tuned AI model arrives in part F5.</p>
-          </div>
-        </Card>
+        {isFinal(tx.status) && <ExplainCard id={tx.id} />}
       </div>
     </div>
   )
