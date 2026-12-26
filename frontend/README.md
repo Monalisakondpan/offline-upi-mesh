@@ -31,7 +31,7 @@ Demo logins: `alice` / `bob` / `carol` / `dave` with password `demo1234`, or `ad
 | `npm run lint` | oxlint |
 | `npm run test:coverage` | Tests with a coverage report in `coverage/` (fails below 85 % of lines) |
 | `npm run e2e` | Browser tests against the running stack (`BASE_URL`, default http://localhost:8088). First time: `npx playwright install chromium` |
-| `npm run screenshots` | Refreshes the README pictures in `../docs/images/` |
+| `npm run screenshots` | Refreshes the README pictures in `../docs/images/`, and records `test-results/demo/demo.webm`. Turn that into `docs/images/demo.gif` with ffmpeg (`pip install imageio-ffmpeg` gives one): `-ss 0.8 -vf "fps=8,scale=880:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=5"` |
 | `npm run build` | Production build into `dist/` |
 
 ## Production image

@@ -6,6 +6,8 @@ A Spring Boot backend that demonstrates **offline UPI payments routed through a 
 
 This repo is the **server side** of that system, a **React web app** to use it, and a software simulator of the mesh, so you can demo the whole flow on a single laptop without any real Bluetooth hardware.
 
+![Demo: Alice signs in, sends Bob ₹500 across the mesh, opens the receipt, then the operator console](docs/images/demo.gif)
+
 | Send money: the packet hops phone to phone, then the bridge uploads it | Operator console: live activity, by outcome |
 |---|---|
 | ![Send money](docs/images/send.png) | ![Admin overview](docs/images/admin-overview.png) |
@@ -59,7 +61,7 @@ payments live over WebSocket, has separate pages for users and the operator, a l
 dark theme, and is tested with Vitest (component tests) and **Playwright** (real Chromium
 against the full stack, with an **axe** accessibility scan of every page).
 
-**Start with [docs/system-design.md](docs/system-design.md)**, then [docs/ai.md](docs/ai.md),
+**Start with [docs/system-design.md](docs/system-design.md)** and [docs/design-decisions.md](docs/design-decisions.md) (the questions people ask, answered), then [docs/ai.md](docs/ai.md),
 [docs/kubernetes.md](docs/kubernetes.md), [docs/security.md](docs/security.md),
 [docs/queues-and-jobs.md](docs/queues-and-jobs.md),
 [docs/indexing.md](docs/indexing.md), [docs/monitoring.md](docs/monitoring.md),
@@ -373,19 +375,18 @@ Three bridge nodes hold the same packet. They all walk outside at the same insta
 The very first thing the server does on receiving a packet is compute `SHA-256(ciphertext)` and try to "claim" that hash:
 
 ```java
-// IdempotencyService.java
-Instant prev = seen.putIfAbsent(packetHash, now);
-return prev == null;  // true = first claimer, false = duplicate
+// RedisIdempotencyService.java: SET upi:idem:{hash} {timestamp} NX EX 86400
+Boolean claimed = redis.opsForValue().setIfAbsent(PREFIX + packetHash, Instant.now().toString(), ttl);
 ```
 
-`ConcurrentHashMap.putIfAbsent` is atomic. Even if 100 threads call it at the exact same nanosecond, exactly one returns `null` (the first claimer) and the rest return the existing entry. Only the first claimer proceeds to decrypt and settle. The rest are short-circuited as `DUPLICATE_DROPPED`.
+`SET ... NX` is atomic inside Redis, so even with several payment-service replicas, and 100 uploads of the same packet at the same instant, exactly one claim succeeds. Only the first claimer proceeds to decrypt and settle. The rest are short-circuited as `DUPLICATE_DROPPED`.
 
 **Why hash the ciphertext, not the packetId or the cleartext?**
 - `packetId` can be rewritten by a malicious intermediate. Two copies of the same payment could have different packetIds. Bad key.
 - The cleartext requires decryption first. We want to dedupe *before* spending CPU on RSA.
 - The ciphertext is authenticated by GCM, so any tampering is detectable on decrypt. Two legitimate deliveries of the same payment have byte-identical ciphertexts (AES is deterministic for a given key+IV+plaintext, and the same packet means the same key+IV+plaintext).
 
-In production this `ConcurrentHashMap` becomes Redis: `SET key NX EX 86400`. Same semantics, distributed across replicas.
+Without Redis (single instance, tests) `InMemoryIdempotencyService` does the same with `ConcurrentHashMap.putIfAbsent`, which is only correct while there is one server.
 
 There's also a defense-in-depth fallback: `transactions.packet_hash` has a unique index. If the cache layer ever fails and two settlements somehow try to write the same hash, the database rejects the second one.
 
@@ -424,6 +425,7 @@ offline-upi-mesh/
 ├── monitoring/grafana/                      Provisioned data source + "UPI Offline Mesh" dashboard
 ├── loadtest/payments.js                     k6: phones encrypt payments, bridges upload them
 ├── docs/system-design.md                    Architecture, service boundaries, scaling, failure modes
+├── docs/design-decisions.md                 Trade-offs as questions and answers (why a queue, why RabbitMQ, ...)
 ├── docs/kubernetes.md                       Deploying, probes, autoscaling, secrets
 ├── docs/security.md                         Auth, roles, PIN, rate limiting, caching, CVE scan
 ├── docs/queues-and-jobs.md                  RabbitMQ, outbox, dead letters, ShedLock jobs, WebSocket
