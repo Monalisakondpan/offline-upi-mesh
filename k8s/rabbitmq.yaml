@@ -34,7 +34,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: rabbitmq
-          image: rabbitmq:4.2-management-alpine
+          image: rabbitmq:4.4-management-alpine
           env:
             - { name: RABBITMQ_DEFAULT_USER, value: upimesh }
             - name: RABBITMQ_DEFAULT_PASS
