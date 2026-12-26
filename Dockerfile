@@ -17,8 +17,16 @@ COPY pom.xml .
 COPY src src
 # The cache mount keeps downloaded dependencies between builds (BuildKit).
 # Tests run in CI, not in the image build.
+# A download from Maven Central occasionally fails on CI machines (a network
+# blip), so the build is retried up to 3 times. What already downloaded stays
+# in the cache, so a retry only fetches what is missing. -ntp hides download
+# progress but keeps errors in the log.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q -DskipTests -Djacoco.skip=true package \
+    for attempt in 1 2 3; do \
+      mvn -B -ntp -DskipTests -Djacoco.skip=true package && break; \
+      [ "$attempt" = 3 ] && exit 1; \
+      echo "Maven build failed (attempt $attempt of 3), retrying in 15 s"; sleep 15; \
+    done \
  && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination extracted
 
 # --------------------------------------------------------------- 2. runtime

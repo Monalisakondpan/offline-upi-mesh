@@ -19,13 +19,20 @@ echo "==> Deploying to context: $CONTEXT"
 # 1. Images (Docker Desktop's Kubernetes uses the local Docker images directly;
 #    kind needs them loaded into its node).
 IMAGES=(upimesh/payment-service:local upimesh/mesh-simulator:local upimesh/notification-service:local upimesh/ai-assistant:local upimesh/web:local)
+# Quiet build; if it fails (often a download blip), try once more with the full
+# log, so a real error is visible instead of just "failed".
+build() {
+  docker build -q "$@" && return
+  echo "    build failed; retrying with full output: docker build $*"
+  docker build --progress=plain "$@"
+}
 if [[ "${1:-}" != "--no-build" ]]; then
   echo "==> Building images"
-  docker build -q -t upimesh/payment-service:local .
-  docker build -q -t upimesh/mesh-simulator:local -f Dockerfile services/mesh-simulator
-  docker build -q -t upimesh/notification-service:local -f Dockerfile services/notification-service
-  docker build -q -t upimesh/ai-assistant:local -f services/ai-assistant/Dockerfile .
-  docker build -q -t upimesh/web:local frontend
+  build -t upimesh/payment-service:local .
+  build -t upimesh/mesh-simulator:local -f Dockerfile services/mesh-simulator
+  build -t upimesh/notification-service:local -f Dockerfile services/notification-service
+  build -t upimesh/ai-assistant:local -f services/ai-assistant/Dockerfile .
+  build -t upimesh/web:local frontend
 fi
 if [[ "$CONTEXT" == kind-* ]]; then
   kind load docker-image --name "${CONTEXT#kind-}" "${IMAGES[@]}"

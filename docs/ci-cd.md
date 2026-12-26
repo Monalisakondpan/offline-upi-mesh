@@ -48,6 +48,9 @@ Docker layer caching (`type=gha`) and the Maven cache keep repeat runs fast.
 - Runs as **non-root** uid 10001 (fixed, so Kubernetes can verify it); `-XX:MaxRAMPercentage=75` sizes the heap from the
   container's memory limit; `ExitOnOutOfMemoryError` lets Docker restart it cleanly.
 - `HEALTHCHECK` on `/actuator/health/liveness`.
+- The Maven step retries up to 3 times: a download from Maven Central occasionally fails on CI
+  machines, and a retry only fetches what is missing (the rest is in the build cache).
+  `k8s/deploy.sh` likewise retries a failed image build once, showing the full log.
 
 The **web** image is also two stages: Node builds the static files, and only those plus
 NGINX ship (116 MB as Docker Desktop reports it, against 440 MB for a Java service). It runs as uid 101 on a read-only filesystem, sends a strict
