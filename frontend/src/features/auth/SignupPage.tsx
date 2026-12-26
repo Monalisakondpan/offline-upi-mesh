@@ -1,40 +1,61 @@
-import { ArrowRight, Info } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { ArrowRight } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { SecretField, TextField } from '../../components/ui/Field'
+import { ErrorNote } from '../../components/ui/States'
+import { api, ApiError } from '../../lib/api'
+import type { LoginResponse } from '../../lib/types'
 import { homeFor, isExpired, useAuth } from '../../store/auth'
 import { AuthLayout } from './AuthLayout'
-import { DEMO_ACCOUNTS } from './demoAccounts'
 import { strength, validate, type SignupForm } from './signupRules'
 
 export function SignupPage() {
   const session = useAuth((s) => s.session)
+  const signIn = useAuth((s) => s.signIn)
   const navigate = useNavigate()
   const [form, setForm] = useState<SignupForm>({ fullName: '', username: '', password: '', pin: '' })
   const [tried, setTried] = useState(false)
-  const [done, setDone] = useState(false)
+
+  const register = useMutation({
+    mutationFn: () =>
+      api<LoginResponse>('/api/auth/register', {
+        method: 'POST',
+        body: { ...form, fullName: form.fullName.trim() },
+        anonymous: true,
+      }),
+    // The server signs the new user in straight away, like a login.
+    onSuccess: (r) => {
+      signIn(r)
+      navigate(homeFor(r.role), { replace: true })
+    },
+  })
 
   if (session && !isExpired(session)) return <Navigate to={homeFor(session.role)} replace />
 
+  const err = register.error
+  const takenMessage = err instanceof ApiError && err.code === 'username_taken' ? err.message : undefined
   const errors = tried ? validate(form) : {}
+  if (takenMessage && !errors.username) errors.username = takenMessage
   const set = (k: keyof SignupForm) => (e: ChangeEvent<HTMLInputElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }))
-    setDone(false)
+    if (register.isError) register.reset()
   }
   const level = strength(form.password)
 
   function submit(e: FormEvent) {
     e.preventDefault()
     setTried(true)
-    // No request is sent: the notice below explains why.
-    setDone(Object.keys(validate(form)).length === 0)
+    if (Object.keys(validate(form)).length === 0) register.mutate()
   }
 
   return (
     <AuthLayout>
       <h1 className="text-3xl font-bold text-ink">Create your account</h1>
-      <p className="mt-2 text-sm text-muted">Pick a username and you get a UPI ID to send and receive money.</p>
+      <p className="mt-2 text-sm text-muted">
+        Pick a username and you get a UPI ID, with ₹5,000 of demo money to send.
+      </p>
 
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         <TextField
@@ -77,36 +98,11 @@ export function SignupPage() {
           error={errors.pin}
           required
         />
-        <Button type="submit" className="w-full">
+        {err && !takenMessage && <ErrorNote>{err.message}</ErrorNote>}
+        <Button type="submit" className="w-full" loading={register.isPending}>
           Create account <ArrowRight className="size-4" aria-hidden />
         </Button>
       </form>
-
-      <div role="status" className="mt-6 empty:hidden">
-        {done && (
-          <section className="rounded-2xl border border-line bg-surface p-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Info className="size-4 text-info-text" aria-hidden /> Sign-up is turned off in this demo
-            </h2>
-            <p className="mt-2 text-xs text-muted">
-              Your details look good, but nothing was saved. In real UPI, your bank opens the account after identity
-              (KYC) checks. Try a ready-made account instead:
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {DEMO_ACCOUNTS.map((d) => (
-                <button
-                  key={d.username}
-                  type="button"
-                  onClick={() => navigate('/login', { state: { demo: d.username } })}
-                  className="rounded-full border border-line bg-raised px-3 py-1.5 text-xs font-medium text-ink hover:border-accent"
-                >
-                  Sign in as {d.label} <span className="text-muted">· {d.note}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
 
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{' '}

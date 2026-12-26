@@ -96,7 +96,9 @@ class SecurityTest {
         mvc.perform(get("/api/accounts").header("Authorization", bearer("alice", "demo1234")))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.error").value("forbidden"));
         mvc.perform(get("/api/accounts").header("Authorization", bearer("admin", "admin1234")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(4)));
+                .andExpect(status().isOk())
+                // The 4 seeded users (sign-up tests may add more to the shared test database).
+                .andExpect(jsonPath("$[*].vpa", hasItems("alice@demo", "bob@demo", "carol@demo", "dave@demo")));
     }
 
     @Test

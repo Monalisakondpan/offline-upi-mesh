@@ -9,6 +9,13 @@ covered by a test in `src/test`.
 `POST /api/auth/login` takes a username and password and returns a **JWT access token**.
 Every other API call sends it as `Authorization: Bearer <token>`.
 
+`POST /api/auth/register` (sign-up) opens a new USER account and returns the same token.
+It stores the password as BCrypt and the UPI PIN as BCrypt(SHA-256(PIN)), exactly like the
+seeded accounts. The server repeats the web form's checks, the database's unique keys settle
+two sign-ups racing for one username, and a new user never gets the ADMIN role
+(`SignupTest`). `upi.signup.max-users` caps the number of logins so a public demo cannot be
+filled with throwaway accounts, and `upi.signup.enabled=false` turns sign-up off.
+
 ```json
 { "iss": "upi-offline-mesh", "sub": "alice", "role": "USER", "vpa": "alice@demo",
   "iat": 1765871234, "exp": 1765874834, "jti": "0b7c…" }
@@ -62,6 +69,7 @@ request spends one. Short bursts are allowed; sustained floods get **HTTP 429** 
 | Endpoint | Limit | Counted per | Protects against |
 |---|---|---|---|
 | `POST /api/auth/login` | 5 / min | client IP | password guessing |
+| `POST /api/auth/register` | 3 / min | client IP | mass account creation |
 | `POST /api/bridge/ingest` | 60 / min | user | one bridge flooding the server |
 | any other `/api/**` | 300 / min | user or IP | general abuse |
 

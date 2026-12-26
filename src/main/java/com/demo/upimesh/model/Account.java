@@ -34,10 +34,23 @@ public class Account {
     @Column(nullable = false)
     private boolean pinLocked;
 
+    /** Balance when the account was opened; reconciliation checks the ledger against it. */
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal openingBalance;
+
     @Version  // Optimistic locking — prevents lost updates on concurrent transfers
     private Long version;
 
     protected Account() {} // for JPA
+
+    /** A new account opened by sign-up. {@code pinHash} is BCrypt(SHA-256-hex(PIN)). */
+    public Account(String vpa, String holderName, BigDecimal openingBalance, String pinHash) {
+        this.vpa = vpa;
+        this.holderName = holderName;
+        this.balance = openingBalance;
+        this.openingBalance = openingBalance;
+        this.pinHash = pinHash;
+    }
 
     public String getVpa() { return vpa; }
     public String getHolderName() { return holderName; }
@@ -45,6 +58,7 @@ public class Account {
     public String getPinHash() { return pinHash; }
     public int getPinFailedAttempts() { return pinFailedAttempts; }
     public boolean isPinLocked() { return pinLocked; }
+    public BigDecimal getOpeningBalance() { return openingBalance; }
     public Long getVersion() { return version; }
 
     public void debit(BigDecimal amount) { this.balance = balance.subtract(amount); }

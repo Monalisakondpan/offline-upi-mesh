@@ -21,7 +21,7 @@ Set `BACKEND_URL` to proxy somewhere else, e.g. `BACKEND_URL=http://localhost:80
 
 Demo logins: `alice` / `bob` / `carol` / `dave` with password `demo1234`, or `admin` / `admin1234`.
 
-The create-account page (`/signup`) runs its checks in the browser only and sends nothing; there is no sign-up endpoint in this demo.
+Or create your own account at `/signup` (the link is on the login page): the form checks what you type, then calls `POST /api/auth/register` and signs you in.
 
 ## Scripts
 

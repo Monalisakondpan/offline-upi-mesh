@@ -158,7 +158,7 @@ Open the web app (**http://localhost:8080** with Option A, **:8090** on Kubernet
 
 Tip: open a second browser window (or a private window) to be logged in as two people at once.
 
-The **Create an account** link opens a sign-up form that checks what you type (username, password strength, a 4-digit PIN) but saves nothing: in real UPI the bank opens accounts after identity checks, so the demo points you to the accounts above.
+Or make your own: the **Create an account** link on the login screen asks for a name, a username, a password and a 4-digit UPI PIN. You get `<username>@demo` with ₹5,000 of demo money and are signed in straight away. Sign-up is limited to 3 per minute per IP and 500 logins in total (`upi.signup.*` in `application.properties`; set `upi.signup.enabled=false` to turn it off).
 
 ### Stop the server
 
@@ -179,8 +179,8 @@ Set `BACKEND_URL` to use another gateway, e.g. `BACKEND_URL=http://localhost:808
 
 | Command | What it does |
 |---|---|
-| `npm test` / `npm run test:coverage` | 64 component tests (Vitest, jsdom); coverage floor 85 % of lines |
-| `npm run e2e` | 10 browser tests (Playwright) against the running stack; `BASE_URL` picks the gateway |
+| `npm test` / `npm run test:coverage` | 74 component tests (Vitest, jsdom); coverage floor 85 % of lines |
+| `npm run e2e` | 11 browser tests (Playwright) against the running stack; `BASE_URL` picks the gateway |
 | `npm run screenshots` | Refreshes the pictures in `docs/images/` |
 | `npm run lint` / `npm run typecheck` / `npm run build` | oxlint, TypeScript strict, production build |
 
@@ -475,6 +475,7 @@ All `/api/**` calls except login and the server key need `Authorization: Bearer 
 |---|---|---|---|
 | GET | `/` and any path outside `/api`, `/ws` | anyone | The web app (the `web` service; unknown paths get `index.html`) |
 | POST | `/api/auth/login` | anyone (5/min per IP) | `{username, password}` → access token |
+| POST | `/api/auth/register` | anyone (3/min per IP) | `{fullName, username, password, pin}` → opens `<username>@demo` with ₹5,000, returns an access token (201); 409 if the username is taken |
 | POST | `/api/auth/logout` | logged in | Revokes the current token |
 | GET | `/api/server-key` | anyone | Server's RSA public key + fingerprint |
 | GET | `/api/me` | logged in | Who am I + my account (cached) |
@@ -555,7 +556,7 @@ Run all tests:
 mvnw.cmd test
 ```
 
-209 tests: 91 across the three Java services (payment-service 70, mesh-simulator 16, notification-service 5), 54 in the Python ai-assistant (`cd services/ai-assistant && pytest`) and 64 in the React web app (`cd frontend && npm test`), plus 10 Playwright browser tests that drive the real app against the full stack with an axe accessibility scan (`npm run e2e`), a 7-scenario evaluation of the AI agent against the real model ([docs/ai.md](docs/ai.md)), a k6 load test ([docs/load-testing.md](docs/load-testing.md)) and a Kubernetes deploy in CI. `PostgresIntegrationTest`, `RedisIntegrationTest` and `RabbitIntegrationTest` run against real PostgreSQL 17, Redis 8 and RabbitMQ 4 containers via Testcontainers (skipped if Docker isn't running); the rest use H2 and in-memory stores. Every push runs them all on GitHub Actions ([docs/ci-cd.md](docs/ci-cd.md)). Highlights:
+226 tests: 98 across the three Java services (payment-service 77, mesh-simulator 16, notification-service 5), 54 in the Python ai-assistant (`cd services/ai-assistant && pytest`) and 74 in the React web app (`cd frontend && npm test`), plus 11 Playwright browser tests that drive the real app against the full stack with an axe accessibility scan (`npm run e2e`), a 7-scenario evaluation of the AI agent against the real model ([docs/ai.md](docs/ai.md)), a k6 load test ([docs/load-testing.md](docs/load-testing.md)) and a Kubernetes deploy in CI. `PostgresIntegrationTest`, `RedisIntegrationTest` and `RabbitIntegrationTest` run against real PostgreSQL 17, Redis 8 and RabbitMQ 4 containers via Testcontainers (skipped if Docker isn't running); the rest use H2 and in-memory stores. Every push runs them all on GitHub Actions ([docs/ci-cd.md](docs/ci-cd.md)). Highlights:
 
 - **`singlePacketDeliveredByThreeBridgesSettlesExactlyOnce`** — the headline test. Three threads, one packet, simultaneous delivery. Asserts exactly one `SETTLED`, two `DUPLICATE_DROPPED`, and that the sender's balance changed by exactly the amount once.
 - **`tamperedCiphertextIsRejected`** / **`tamperedPacketIsStoredAsFailed`** — flip a byte in the ciphertext; the result is `INVALID` and a `RECEIVED → FAILED` row with nothing from the packet stored.

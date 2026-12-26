@@ -30,7 +30,7 @@ push / PR
 | **smoke** | The *assembled system* works through the gateway: routing, auth in every service, load balancing, and payments settling under load. **Playwright** then drives the real web app in Chromium: sign in, send a payment across the mesh until it settles, the receiver's live notification, a wrong PIN refused, history filters, admin pages, theme, and an **axe** accessibility scan of each page (fails on any serious or critical issue). |
 | **kubernetes** | The manifests are valid and actually run: the whole system comes up on a real Kubernetes cluster and settles a payment. |
 | **test-ai** | The Python ai-assistant: 54 tests (agent loop with a scripted model, the user-token security rules, API, MCP server with a real MCP client, RAG on a real pgvector via Testcontainers), coverage gate 80% (currently 91%). |
-| **test-web** | The React app: oxlint, TypeScript strict type check (app, config and browser tests), 64 component tests in jsdom with a coverage floor of 85 % of lines (currently 93 %), and the production build. |
+| **test-web** | The React app: oxlint, TypeScript strict type check (app, config and browser tests), 74 component tests in jsdom with a coverage floor of 85 % of lines (currently 93 %), and the production build. |
 | **finetune-smoke** | The fine-tuning code still works: dataset, scoring, LoRA training, evaluation and merge run with a tiny random model on CPU. The real training runs on a Colab GPU. |
 
 The smoke stage also checks the AI service without any model on the runner: health

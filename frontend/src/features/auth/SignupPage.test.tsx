@@ -43,35 +43,63 @@ describe('create account page', () => {
     expect(screen.getByLabelText('Full name')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByText(/2 to 60 characters/)).toBeInTheDocument()
     expect(screen.getByText('The UPI PIN is exactly 4 digits.')).toBeInTheDocument()
-    expect(screen.queryByText(/sign-up is turned off/i)).toBeNull()
   })
 
-  it('a valid form sends nothing and explains the demo', async () => {
-    const calls = mockFetch({})
+  async function fillValid(name = ' Priya Sharma ') {
+    await userEvent.type(screen.getByLabelText('Full name'), name)
+    await userEvent.type(screen.getByLabelText('Username'), good.username)
+    await userEvent.type(screen.getByLabelText('Password'), good.password)
+    await userEvent.type(screen.getByLabelText('UPI PIN'), good.pin)
+  }
+
+  it('creates the account, signs the user in and lands on Home', async () => {
+    const created = { accessToken: 'tok-priya', tokenType: 'Bearer', expiresInSeconds: 3600, username: 'priya', role: 'USER', vpa: 'priya@demo' }
+    const me = { username: 'priya', role: 'USER', vpa: 'priya@demo', account: { vpa: 'priya@demo', holderName: 'Priya Sharma', balance: 5000, pinLocked: false, pinFailedAttempts: 0 } }
+    const calls = mockFetch({ 'POST /api/auth/register': [201, created], 'GET /api/me': [200, me] })
     renderAt(<App />, '/signup')
-    await userEvent.type(screen.getByLabelText('Full name'), good.fullName)
     await userEvent.type(screen.getByLabelText('Username'), good.username)
     expect(screen.getByText('Your UPI ID will be priya@demo')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Password'), good.password)
     expect(screen.getByText('Strength: fair')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Full name'), ' Priya Sharma ')
     await userEvent.type(screen.getByLabelText('UPI PIN'), good.pin)
     await userEvent.click(screen.getByRole('button', { name: /create account/i }))
-    expect(screen.getByRole('status')).toHaveTextContent(/sign-up is turned off in this demo/i)
-    expect(calls).toHaveLength(0)
+
+    expect(await screen.findByTestId('balance')).toHaveTextContent('₹5,000.00')
+    expect(useAuth.getState().session?.vpa).toBe('priya@demo')
+    const sent = calls.find((c) => c.url === '/api/auth/register')!
+    expect(JSON.parse(sent.init!.body as string)).toEqual({ ...good, fullName: 'Priya Sharma' })
+    expect(new Headers(sent.init!.headers).get('Authorization')).toBeNull()
   })
 
-  it('a demo account button fills the sign-in form', async () => {
-    const calls = mockFetch({ 'POST /api/auth/login': [200, loginResponse('ADMIN')] })
+  it('a taken username is shown under the username field', async () => {
+    mockFetch({ 'POST /api/auth/register': [409, { error: 'username_taken', message: 'That username is taken. Try another.' }] })
     renderAt(<App />, '/signup')
-    await userEvent.type(screen.getByLabelText('Full name'), good.fullName)
-    await userEvent.type(screen.getByLabelText('Username'), good.username)
-    await userEvent.type(screen.getByLabelText('Password'), good.password)
-    await userEvent.type(screen.getByLabelText('UPI PIN'), good.pin)
+    await fillValid()
     await userEvent.click(screen.getByRole('button', { name: /create account/i }))
-    await userEvent.click(screen.getByRole('button', { name: /sign in as bob/i }))
-    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Username')).toHaveValue('bob')
-    expect(screen.getByLabelText('Password')).toHaveValue('demo1234')
+    expect(await screen.findByText('That username is taken. Try another.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Username')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByRole('alert')).toBeNull()
+    // Editing the username clears the server's message.
+    await userEvent.type(screen.getByLabelText('Username'), '2')
+    expect(screen.queryByText('That username is taken. Try another.')).toBeNull()
+  })
+
+  it('other server errors are shown above the button', async () => {
+    mockFetch({ 'POST /api/auth/register': [403, { error: 'signup_closed', message: 'Sign-up is closed on this server. Use a demo account.' }] })
+    renderAt(<App />, '/signup')
+    await fillValid()
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign-up is closed on this server.')
+    expect(useAuth.getState().session).toBeNull()
+  })
+
+  it('an invalid form sends nothing', async () => {
+    const calls = mockFetch({})
+    renderAt(<App />, '/signup')
+    await userEvent.type(screen.getByLabelText('Username'), 'ab')
+    await userEvent.click(screen.getByRole('button', { name: /create account/i }))
+    expect(screen.getByText('Use 3 to 20 lowercase letters or digits.')).toBeInTheDocument()
     expect(calls).toHaveLength(0)
   })
 

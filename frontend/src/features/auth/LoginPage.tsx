@@ -9,18 +9,15 @@ import { api } from '../../lib/api'
 import type { LoginResponse } from '../../lib/types'
 import { homeFor, isExpired, useAuth } from '../../store/auth'
 import { AuthLayout } from './AuthLayout'
-import { DEMO_ACCOUNTS, type DemoUsername } from './demoAccounts'
+import { DEMO_ACCOUNTS } from './demoAccounts'
 
 export function LoginPage() {
   const session = useAuth((s) => s.session)
   const signIn = useAuth((s) => s.signIn)
   const navigate = useNavigate()
-  const state = useLocation().state as { from?: string; demo?: DemoUsername } | null
-  const from = state?.from
-  // Arriving from the create-account page with a demo account picked fills the form.
-  const picked = DEMO_ACCOUNTS.find((d) => d.username === state?.demo)
-  const [username, setUsername] = useState<string>(picked?.username ?? '')
-  const [password, setPassword] = useState<string>(picked?.password ?? '')
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
 
   const login = useMutation({
     mutationFn: () =>

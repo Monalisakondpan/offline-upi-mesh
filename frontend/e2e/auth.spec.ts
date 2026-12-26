@@ -25,7 +25,11 @@ test('the login page signs a user in and out', async ({ page }) => {
   await expect(page).toHaveURL(/\/login/)
 })
 
-test('the create-account page checks the form and points to the demo accounts', async ({ page }) => {
+test('a new user signs up, lands on Home with demo money, and can sign in again', async ({ page }) => {
+  // A fresh username every run: the database keeps accounts between runs.
+  const username = `e2e${Date.now().toString(36)}`
+  const password = 'mesh2026pass'
+
   await page.goto('/login')
   await page.getByRole('link', { name: 'Create an account' }).click()
   await expect(page).toHaveURL(/\/signup/)
@@ -36,20 +40,26 @@ test('the create-account page checks the form and points to the demo accounts', 
   await expect(page.getByText('The UPI PIN is exactly 4 digits.')).toBeVisible()
   await expectAccessible(page)
 
-  await page.getByLabel('Full name').fill('Priya Sharma')
-  await page.getByLabel('Username').fill('priya')
-  await expect(page.getByText('Your UPI ID will be priya@demo')).toBeVisible()
-  await page.getByLabel('Password', { exact: true }).fill('secret123')
+  // A username that already exists is refused by the server.
+  await page.getByLabel('Full name').fill('Test Person')
+  await page.getByLabel('Username').fill('alice')
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByLabel('UPI PIN', { exact: true }).fill('4321')
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page.getByRole('status')).toContainText('Sign-up is turned off in this demo')
-  await expectAccessible(page)
+  await expect(page.getByText('That username is taken. Try another.')).toBeVisible()
 
-  await page.getByRole('button', { name: /sign in as alice/i }).click()
-  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
-  await expect(page.getByLabel('Username')).toHaveValue('alice')
+  await page.getByLabel('Username').fill(username)
+  await expect(page.getByText(`Your UPI ID will be ${username}@demo`)).toBeVisible()
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: /, Test/ })).toBeVisible()
+  await expect(page.getByTestId('balance')).toHaveText('₹5,000.00')
+  await expect(page.getByText(`${username}@demo`).first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /, Alice/ })).toBeVisible()
+  await expect(page.getByTestId('balance')).toHaveText('₹5,000.00')
 })
 
 test('each role only reaches its own pages', async ({ browser }) => {

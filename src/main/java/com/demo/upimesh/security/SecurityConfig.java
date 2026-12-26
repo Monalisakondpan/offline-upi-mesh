@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.demo.upimesh.service.SignupProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,7 +52,7 @@ import java.nio.charset.StandardCharsets;
  *
  * | Who                 | May                                                         |
  * |---------------------|-------------------------------------------------------------|
- * | anyone              | POST /api/auth/login, GET /api/server-key                   |
+ * | anyone              | POST /api/auth/login, /api/auth/register, GET /api/server-key |
  * | USER                | see their own account and history                           |
  * | any logged-in user  | act as a bridge (upload packets)                            |
  * | ADMIN               | all accounts and transactions, unlock PINs, operations      |
@@ -67,7 +68,7 @@ import java.nio.charset.StandardCharsets;
  * tokens are switched off.
  */
 @Configuration
-@EnableConfigurationProperties({SecurityProperties.class, RateLimitProperties.class})
+@EnableConfigurationProperties({SecurityProperties.class, RateLimitProperties.class, SignupProperties.class})
 public class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
@@ -83,7 +84,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // The web app is a separate service (frontend/, behind the gateway).
                 .requestMatchers(HttpMethod.GET, "/error").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/server-key").permitAll()
                 // Health and metrics are served on the separate management port (9081),
                 // which is not published outside the Docker network / Kubernetes cluster.

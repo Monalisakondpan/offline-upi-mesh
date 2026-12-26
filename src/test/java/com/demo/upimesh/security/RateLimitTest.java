@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "upi.rate-limit.login-per-minute=3")
+@SpringBootTest(properties = {"upi.rate-limit.login-per-minute=3", "upi.rate-limit.register-per-minute=2"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RateLimitTest {
@@ -28,6 +28,22 @@ class RateLimitTest {
         attempt().andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(jsonPath("$.error").value("rate_limited"));
+    }
+
+    /** Mass sign-up: after 2 sign-ups in a minute from one IP, the 3rd gets HTTP 429. */
+    @Test
+    void thirdSignUpInAMinuteIsRateLimited() throws Exception {
+        for (int i = 1; i <= 2; i++) {
+            signUp("ratelimit" + i).andExpect(status().isCreated());
+        }
+        signUp("ratelimit3").andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value("rate_limited"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions signUp(String username) throws Exception {
+        return mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Rate Limit\",\"username\":\"" + username
+                        + "\",\"password\":\"secret123\",\"pin\":\"4321\"}"));
     }
 
     private org.springframework.test.web.servlet.ResultActions attempt() throws Exception {

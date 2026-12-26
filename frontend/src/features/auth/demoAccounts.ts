@@ -5,4 +5,3 @@ export const DEMO_ACCOUNTS = [
   { username: 'admin', password: 'admin1234', label: 'Admin', note: 'operator' },
 ] as const
 
-export type DemoUsername = (typeof DEMO_ACCOUNTS)[number]['username']

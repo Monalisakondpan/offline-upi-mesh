@@ -25,6 +25,7 @@ import java.io.IOException;
  * | Endpoint                  | Key           | Why                                |
  * |---------------------------|---------------|------------------------------------|
  * | POST /api/auth/login      | client IP     | slows down password guessing       |
+ * | POST /api/auth/register   | client IP     | slows down mass account creation   |
  * | POST /api/bridge/ingest   | user (bridge) | one bridge cannot flood the server |
  * | any other /api/**         | user or IP    | general abuse protection           |
  *
@@ -69,6 +70,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (post && path.equals("/api/auth/login")) {
             bucket = "login:ip:" + request.getRemoteAddr();
             limit = Limit.perMinute(props.loginPerMinute());
+        } else if (post && path.equals("/api/auth/register")) {
+            bucket = "register:ip:" + request.getRemoteAddr();
+            limit = Limit.perMinute(props.registerPerMinute());
         } else if (post && path.equals("/api/bridge/ingest")) {
             bucket = "ingest:" + caller;
             limit = Limit.perMinute(props.ingestPerMinute());

@@ -36,6 +36,18 @@ public class AppUser {
 
     protected AppUser() {} // for JPA
 
+    /** A USER login that acts for the account {@code vpa}. */
+    public static AppUser newUser(String username, String passwordHash, String vpa) {
+        AppUser u = new AppUser();
+        u.username = username;
+        u.passwordHash = passwordHash;
+        u.role = Role.USER;
+        u.vpa = vpa;
+        u.enabled = true;
+        u.createdAt = Instant.now();
+        return u;
+    }
+
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public String getPasswordHash() { return passwordHash; }

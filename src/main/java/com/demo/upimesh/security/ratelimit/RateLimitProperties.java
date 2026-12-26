@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "upi.rate-limit")
 public record RateLimitProperties(
         @DefaultValue("5") int loginPerMinute,
+        @DefaultValue("3") int registerPerMinute,
         @DefaultValue("60") int ingestPerMinute,
         @DefaultValue("300") int apiPerMinute) {
 }
