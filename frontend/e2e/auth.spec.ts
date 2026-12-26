@@ -25,6 +25,33 @@ test('the login page signs a user in and out', async ({ page }) => {
   await expect(page).toHaveURL(/\/login/)
 })
 
+test('the create-account page checks the form and points to the demo accounts', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Create an account' }).click()
+  await expect(page).toHaveURL(/\/signup/)
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByText('The UPI PIN is exactly 4 digits.')).toBeVisible()
+  await expectAccessible(page)
+
+  await page.getByLabel('Full name').fill('Priya Sharma')
+  await page.getByLabel('Username').fill('priya')
+  await expect(page.getByText('Your UPI ID will be priya@demo')).toBeVisible()
+  await page.getByLabel('Password', { exact: true }).fill('secret123')
+  await page.getByLabel('UPI PIN', { exact: true }).fill('4321')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('status')).toContainText('Sign-up is turned off in this demo')
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: /sign in as alice/i }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await expect(page.getByLabel('Username')).toHaveValue('alice')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: /, Alice/ })).toBeVisible()
+})
+
 test('each role only reaches its own pages', async ({ browser }) => {
   const user = await signedIn(browser, 'alice')
   await user.goto('/admin/accounts')

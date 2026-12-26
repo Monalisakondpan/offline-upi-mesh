@@ -158,6 +158,8 @@ Open the web app (**http://localhost:8080** with Option A, **:8090** on Kubernet
 
 Tip: open a second browser window (or a private window) to be logged in as two people at once.
 
+The **Create an account** link opens a sign-up form that checks what you type (username, password strength, a 4-digit PIN) but saves nothing: in real UPI the bank opens accounts after identity checks, so the demo points you to the accounts above.
+
 ### Stop the server
 
 `Ctrl+C` in the terminal.

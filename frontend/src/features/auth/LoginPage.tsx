@@ -1,31 +1,26 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { SecretField, TextField } from '../../components/ui/Field'
-import { Logo } from '../../components/ui/Logo'
 import { ErrorNote } from '../../components/ui/States'
-import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { api } from '../../lib/api'
 import type { LoginResponse } from '../../lib/types'
 import { homeFor, isExpired, useAuth } from '../../store/auth'
-import { MeshArt } from './MeshArt'
-
-/** Demo accounts seeded by the backend (see README). One click fills the form. */
-const DEMO = [
-  { username: 'alice', password: 'demo1234', label: 'Alice', note: 'user' },
-  { username: 'bob', password: 'demo1234', label: 'Bob', note: 'user' },
-  { username: 'admin', password: 'admin1234', label: 'Admin', note: 'operator' },
-]
+import { AuthLayout } from './AuthLayout'
+import { DEMO_ACCOUNTS, type DemoUsername } from './demoAccounts'
 
 export function LoginPage() {
   const session = useAuth((s) => s.session)
   const signIn = useAuth((s) => s.signIn)
   const navigate = useNavigate()
-  const from = (useLocation().state as { from?: string } | null)?.from
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const state = useLocation().state as { from?: string; demo?: DemoUsername } | null
+  const from = state?.from
+  // Arriving from the create-account page with a demo account picked fills the form.
+  const picked = DEMO_ACCOUNTS.find((d) => d.username === state?.demo)
+  const [username, setUsername] = useState<string>(picked?.username ?? '')
+  const [password, setPassword] = useState<string>(picked?.password ?? '')
 
   const login = useMutation({
     mutationFn: () =>
@@ -44,31 +39,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-surface p-12 lg:flex lg:flex-col lg:justify-between">
-        <Logo />
-        <div className="relative z-10 max-w-md">
-          <h2 className="text-4xl leading-tight font-bold text-ink">
-            Payments that travel <span className="text-accent">phone to phone</span>, even without internet.
-          </h2>
-          <p className="mt-4 text-muted">
-            Your payment is encrypted on your phone, hops across nearby devices over Bluetooth, and settles the moment
-            any of them finds a signal.
-          </p>
-        </div>
-        <MeshArt className="absolute -right-24 bottom-0 w-[38rem] opacity-80" />
-        <p className="relative z-10 text-xs text-muted">A portfolio demo. No real money moves.</p>
-      </aside>
-
-      <main className="flex flex-col p-6 sm:p-10">
-        <div className="flex items-center justify-between">
-          <span className="lg:invisible">
-            <Logo />
-          </span>
-          <ThemeToggle />
-        </div>
-
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+    <AuthLayout>
           <h1 className="text-3xl font-bold text-ink">Welcome back</h1>
           <p className="mt-2 text-sm text-muted">Sign in to send money and follow it across the mesh.</p>
 
@@ -99,7 +70,7 @@ export function LoginPage() {
               <ShieldCheck className="size-4" aria-hidden /> Demo accounts
             </h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {DEMO.map((d) => (
+              {DEMO_ACCOUNTS.map((d) => (
                 <button
                   key={d.username}
                   type="button"
@@ -116,8 +87,13 @@ export function LoginPage() {
             </div>
             <p className="mt-3 text-xs text-muted">Fills the form for you. The UPI PIN for every user is 1234.</p>
           </section>
-        </div>
-      </main>
-    </div>
+
+          <p className="mt-6 text-center text-sm text-muted">
+            New here?{' '}
+            <Link to="/signup" className="font-medium text-accent hover:underline">
+              Create an account
+            </Link>
+          </p>
+    </AuthLayout>
   )
 }
