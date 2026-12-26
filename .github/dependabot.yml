@@ -14,6 +14,14 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    # The services target Java 21 (LTS). Newer Java versions are a deliberate
+    # upgrade, not a routine bump, so don't propose them here.
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+      # The tag 3-eclipse-temurin-21 already picks up new Maven 3.x releases
+      # on every build; only its Java version would change.
+      - dependency-name: maven
   - package-ecosystem: pip                 # ai-assistant (and the MCP server)
     directory: /services/ai-assistant
     schedule: { interval: weekly }
