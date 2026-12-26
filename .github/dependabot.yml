@@ -10,6 +10,14 @@ updates:
         patterns: ["org.springframework*"]
       testcontainers:
         patterns: ["org.testcontainers*"]
+    ignore:
+      # A new Spring Boot major version is a planned migration, not a routine bump.
+      - dependency-name: "org.springframework.boot:*"
+        update-types: [version-update:semver-major]
+      # The Maven wrapper is pinned and checksum-verified (.mvn/wrapper); updates
+      # rewrite mvnw/mvnw.cmd and drop the checksum, so they are done by hand.
+      - dependency-name: "org.apache.maven.wrapper:maven-wrapper"
+      - dependency-name: "org.apache.maven:apache-maven"
     open-pull-requests-limit: 5
   - package-ecosystem: docker
     directory: /
