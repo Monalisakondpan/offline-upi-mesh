@@ -43,6 +43,22 @@ updates:
   - package-ecosystem: docker              # image tags in the Kubernetes manifests
     directory: /k8s
     schedule: { interval: monthly }
+  - package-ecosystem: npm                 # the React web app
+    directory: /frontend
+    schedule: { interval: weekly }
+    groups:
+      # Minor and patch updates arrive together as one PR; a major update
+      # (which can change behaviour) gets a PR of its own.
+      web-minor-and-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker              # the web app's Node build image and NGINX image
+    directory: /frontend
+    schedule: { interval: monthly }
+    ignore:
+      # Stay on the Node LTS line the app is built and tested with.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
