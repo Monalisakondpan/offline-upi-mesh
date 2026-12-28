@@ -11,7 +11,7 @@ Hybrid encryption, the same pattern TLS uses. The sender's phone makes a fresh
 AES-256 key, encrypts the payment with **AES-256-GCM**, and encrypts only that key
 with the bank's **RSA-OAEP** public key. Strangers carry bytes they can't read.
 GCM is *authenticated*: flipping a single bit makes decryption fail, so a packet
-can't be altered either. (`HybridCryptoService`, README "Problem 1")
+can't be altered either. (`HybridCryptoService`; [How it works, "Problem 1"](how-it-works.md#problem-1-untrusted-intermediates))
 
 ### Three bridges upload the same packet at the same moment. Why isn't it paid three times?
 
@@ -176,7 +176,7 @@ Both were found by measuring, not by reading the code.
 
 ### What would change for a real bank?
 
-See "What's NOT real" in the [README](../README.md). The main gaps:
+See ["What's NOT real" in How it works](how-it-works.md#whats-not-real-and-what-would-change-for-production). The main gaps:
 - the bank's private key in an HSM or a key vault;
 - the phone side on Android, over real Bluetooth LE or Wi-Fi Direct;
 - bridges proving they are real devices (device attestation);

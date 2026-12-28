@@ -6,7 +6,7 @@ docker compose --profile app --profile monitoring up -d --build
 
 | What | URL | Login |
 |---|---|---|
-| App | http://localhost:8080 | demo users (see README) |
+| App | http://localhost:8080 | demo users (see [Getting started](getting-started.md#sign-in)) |
 | Grafana dashboard | http://localhost:3001 | anonymous view; `admin` / `admin` to edit |
 | Prometheus | http://localhost:9091 | none (targets: /targets, alerts: /alerts) |
 
