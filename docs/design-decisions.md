@@ -152,7 +152,7 @@ the 3B fallback. The service uses it when installed and says which model answere
 
 ### How is it tested?
 
-- **226 tests.** Unit tests; integration tests on real PostgreSQL, Redis and
+- **267 tests.** Unit tests; integration tests on real PostgreSQL, Redis and
   RabbitMQ (Testcontainers); contract tests between services; React component
   tests.
 - **Playwright** drives the real app in Chromium against the full stack, with an

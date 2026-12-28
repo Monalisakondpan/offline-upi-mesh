@@ -6,6 +6,7 @@ import { SignupPage } from './features/auth/SignupPage'
 import { AssistantPage } from './features/assistant/AssistantPage'
 import { MeshPage } from './features/mesh/MeshPage'
 import { SendPage } from './features/pay/SendPage'
+import { ProfilePage } from './features/profile/ProfilePage'
 import { HistoryPage } from './features/transactions/HistoryPage'
 import { TransactionDetailPage } from './features/transactions/TransactionDetailPage'
 import { HomePage } from './pages/HomePage'
@@ -39,6 +40,7 @@ export default function App() {
           {/* Both roles: a user sees their own payments (404 otherwise), an admin any. */}
           <Route path="history/:id" element={<TransactionDetailPage />} />
           <Route path="mesh" element={<MeshPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="assistant" element={<AssistantPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

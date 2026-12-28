@@ -11,6 +11,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -67,7 +68,7 @@ class MeshControllerTest {
         mvc.perform(get("/api/mesh/state").header("Authorization",
                         TestTokens.token("alice", "USER", "alice@demo", "someone-else", "x")))
                 .andExpect(status().isUnauthorized());
-        when(revoked.isRevoked("logged-out")).thenReturn(true);
+        when(revoked.isRevoked(argThat((Jwt jwt) -> "logged-out".equals(jwt.getId())))).thenReturn(true);
         mvc.perform(get("/api/mesh/state").header("Authorization",
                         TestTokens.token("alice", "USER", "alice@demo", "upi-offline-mesh", "logged-out")))
                 .andExpect(status().isUnauthorized());

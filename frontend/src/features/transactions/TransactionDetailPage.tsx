@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, Copy } from 'lucide-react'
+import { ArrowLeft, Check, Copy, FileDown } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Card } from '../../components/ui/Card'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { ErrorNote, Spinner } from '../../components/ui/States'
-import { ApiError } from '../../lib/api'
+import { Button } from '../../components/ui/Button'
+import { ApiError, downloadFile } from '../../lib/api'
 import { formatDateTime, formatDuration, formatINR } from '../../lib/format'
 import { directoryQuery, isFinal, transactionQuery } from '../../lib/queries'
 import type { Transaction, TxStatus } from '../../lib/types'
@@ -102,9 +103,35 @@ function Detail({ tx, myVpa, names }: { tx: Transaction; myVpa: string; names: M
             <Row label="Uploaded by">{tx.bridgeNodeId ?? '—'}</Row>
             <Row label="Packet fingerprint"><Fingerprint hash={tx.packetHash} /></Row>
           </dl>
+          <ReceiptButton id={tx.id} />
         </Card>
         {isFinal(tx.status) && <ExplainCard id={tx.id} />}
       </div>
+    </div>
+  )
+}
+
+/** Downloads the bank's PDF receipt for this payment. */
+function ReceiptButton({ id }: { id: number }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function download() {
+    setBusy(true)
+    setError(null)
+    try {
+      await downloadFile(`/api/transactions/${id}/receipt`, `upi-receipt-${id}.pdf`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Download failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-5">
+      <Button variant="secondary" onClick={download} loading={busy} className="w-full">
+        {!busy && <FileDown className="size-4" aria-hidden />} Download receipt (PDF)
+      </Button>
+      {error && <p role="alert" className="mt-2 text-xs text-bad-text">{error}</p>}
     </div>
   )
 }

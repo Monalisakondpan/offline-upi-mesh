@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Send, TriangleAlert } from 'lucide-react'
+import { QrCode, ScanLine, Send, TriangleAlert } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { SecretField } from '../../components/ui/Field'
 import { formatINR, initials } from '../../lib/format'
 import { contactsQuery, meQuery } from '../../lib/queries'
+import type { UpiPayment } from '../../lib/upiQr'
+import { ScanQrDialog } from '../qr/ScanQrDialog'
 import type { SendInput } from './useSendFlow'
 
 const QUICK = [100, 500, 1000]
@@ -25,6 +27,28 @@ export function SendForm({ initial, stepByStep, onStepByStep, onSubmit }: Props)
   const [amount, setAmount] = useState(initial ? String(initial.amount) : '')
   const [pin, setPin] = useState('')
   const [tried, setTried] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [scanNote, setScanNote] = useState<{ ok: boolean; text: string } | null>(null)
+
+  /** A scanned UPI QR fills in the payee and, if the code asks for one, the amount. */
+  function applyScan(p: UpiPayment) {
+    setScanning(false)
+    if (p.vpa === me?.vpa) {
+      setScanNote({ ok: false, text: 'That is your own QR code. Scan the code of the person you want to pay.' })
+      return
+    }
+    const payee = payees.find((c) => c.vpa === p.vpa)
+    if (!payee) {
+      setScanNote({ ok: false, text: `No account with the UPI ID ${p.vpa} in this demo bank.` })
+      return
+    }
+    setTo(payee.vpa)
+    if (p.amount !== undefined) setAmount(String(p.amount))
+    setScanNote({
+      ok: true,
+      text: `From the QR code: ${payee.holderName}${p.amount !== undefined ? `, ${formatINR(p.amount)}` : ''}. Check it, then enter your PIN.`,
+    })
+  }
 
   const value = Number(amount)
   const errors = {
@@ -45,7 +69,17 @@ export function SendForm({ initial, stepByStep, onStepByStep, onSubmit }: Props)
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
       <fieldset>
-        <legend className="text-sm font-medium text-ink">Pay to</legend>
+        <div className="flex items-center justify-between gap-2">
+          <legend className="text-sm font-medium text-ink">Pay to</legend>
+          <button type="button" onClick={() => setScanning(true)} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink hover:border-accent">
+            <ScanLine className="size-3.5" aria-hidden /> Scan QR
+          </button>
+        </div>
+        {scanNote && (
+          <p role="status" className={`mt-2 flex items-start gap-1.5 text-xs ${scanNote.ok ? 'text-ink' : 'text-bad-text'}`}>
+            <QrCode className="mt-px size-3.5 shrink-0" aria-hidden /> {scanNote.text}
+          </p>
+        )}
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {payees.map((c) => (
             <label
@@ -66,6 +100,7 @@ export function SendForm({ initial, stepByStep, onStepByStep, onSubmit }: Props)
           ))}
         </div>
         {tried && errors.to && <p className="mt-1.5 text-xs text-bad-text">{errors.to}</p>}
+        {scanning && <ScanQrDialog onResult={applyScan} onClose={() => setScanning(false)} />}
       </fieldset>
 
       <div className="space-y-1.5">

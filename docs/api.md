@@ -2,7 +2,7 @@
 
 Every HTTP endpoint behind the gateway, who may call it, and the format of a bridge upload.
 
-All `/api/**` calls except login and the server key need `Authorization: Bearer <token>`.
+All `/api/**` calls except login, sign-up and the server key need `Authorization: Bearer <token>`.
 
 | Method | Path | Who | What it does |
 |---|---|---|---|
@@ -12,12 +12,16 @@ All `/api/**` calls except login and the server key need `Authorization: Bearer 
 | POST | `/api/auth/logout` | logged in | Revokes the current token |
 | GET | `/api/server-key` | anyone | Server's RSA public key + fingerprint |
 | GET | `/api/me` | logged in | Who am I + my account (cached) |
+| GET | `/api/me/profile` | logged in | Name, UPI ID, role, member since, and whether this login may change its password and PIN (the shared demo logins may not) |
+| POST | `/api/me/password` | logged in (5/min) | `{currentPassword, newPassword}` → signs out every other session and returns a new token for this one; 400 `wrong_password`, 403 `demo_account` |
+| POST | `/api/me/pin` | USER (5/min) | `{currentPin, newPin}`; a wrong current PIN counts towards the lockout: 400 `wrong_pin` (tries left in the message), 423 `pin_locked`, 403 `demo_account` |
 | GET | `/api/directory` | logged in | Payees: VPA + name only |
 | GET | `/api/accounts` | ADMIN | All accounts and balances |
 | POST | `/api/admin/accounts/{vpa}/unlock-pin` | ADMIN | Clear a PIN lockout |
 | GET | `/api/transactions` | logged in | USER: own latest 20 · ADMIN: everyone's |
 | GET | `/api/transactions/search` | logged in | Filter and page: `status` (comma list), `direction` (ALL/SENT/RECEIVED), `q` (UPI ID part or id), `page`, `size` (max 50). USER: own only · ADMIN: everyone's |
 | GET | `/api/transactions/{id}` | owner or ADMIN | One transaction with its state history (404 if not yours) |
+| GET | `/api/transactions/{id}/receipt` | owner or ADMIN | The same transaction as a one-page PDF receipt (`upi-receipt-{id}.pdf`, OpenPDF); 404 if not yours |
 | GET | `/api/mesh/state` | logged in | *mesh-simulator:* every virtual phone, and payments not yet at the bank |
 | POST | `/api/demo/send` | USER (30/min per IP at the gateway) | *mesh-simulator:* encrypt a payment from your own account and put it on your phone |
 | POST | `/api/mesh/gossip` | logged in | *mesh-simulator:* one round of gossip |

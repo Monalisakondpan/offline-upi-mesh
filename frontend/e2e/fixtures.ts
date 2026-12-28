@@ -22,6 +22,11 @@ export async function signedIn(browser: Browser, who: Who, options: { theme?: 'd
   return context.newPage()
 }
 
+/** The admin's saved access token, for checking numbers against the API. */
+export function adminToken(): string {
+  return JSON.parse(readFileSync(SESSIONS_FILE, 'utf8')).admin.token
+}
+
 /** Fails on any serious or critical accessibility problem axe finds on the page. */
 export async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze()

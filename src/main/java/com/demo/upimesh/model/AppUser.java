@@ -48,6 +48,11 @@ public class AppUser {
         return u;
     }
 
+    /** {@code passwordHash} is BCrypt(new password). */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public String getPasswordHash() { return passwordHash; }

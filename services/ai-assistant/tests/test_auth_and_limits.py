@@ -2,7 +2,7 @@ import fakeredis
 import pytest
 
 from conftest import ISSUER, SECRET, make_token
-from upi_ai.auth import REVOKED_PREFIX, AuthError, bearer, verify
+from upi_ai.auth import REVOKED_PREFIX, USER_CUTOFF_PREFIX, AuthError, bearer, verify
 from upi_ai.ratelimit import RateLimiter
 
 
@@ -33,6 +33,15 @@ def test_logged_out_token_is_refused():
     r.set(REVOKED_PREFIX + "abc-123", 1)          # what payment-service writes on logout
     with pytest.raises(AuthError, match="revoked"):
         verify(token, SECRET, ISSUER, r)
+
+
+def test_tokens_from_before_a_password_change_are_refused():
+    r = fakeredis.FakeRedis()
+    r.set(USER_CUTOFF_PREFIX + "priya", 5000)    # what payment-service writes on a password change
+    with pytest.raises(AuthError, match="revoked"):
+        verify(make_token("priya", iat_ms=4999), SECRET, ISSUER, r)
+    assert verify(make_token("priya", iat_ms=5000), SECRET, ISSUER, r).username == "priya"
+    assert verify(make_token("alice", iat_ms=1), SECRET, ISSUER, r).username == "alice"
 
 
 def test_redis_down_fails_open_for_revocation_check():

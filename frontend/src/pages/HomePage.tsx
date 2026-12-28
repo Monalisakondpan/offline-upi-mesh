@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { Card } from '../components/ui/Card'
 import { ErrorNote, PageHeader, Spinner } from '../components/ui/States'
 import { formatINR } from '../lib/format'
+import { ReceiveCard } from '../features/qr/ReceiveCard'
 import { TransactionRow } from '../features/transactions/TransactionRow'
 import { directoryQuery, meQuery, searchQuery } from '../lib/queries'
 
@@ -90,7 +91,8 @@ export function HomePage() {
         </Card>
       </div>
 
-      <Card className="mt-5 p-2 sm:p-3">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <Card className="p-2 sm:p-3">
         <div className="flex items-center justify-between px-3 pt-2 pb-1">
           <h2 className="text-lg font-bold text-ink">Recent payments</h2>
           <Link to="/history" className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
@@ -111,6 +113,8 @@ export function HomePage() {
           </ul>
         )}
       </Card>
+      {account && <ReceiveCard account={account} />}
+      </div>
     </>
   )
 }

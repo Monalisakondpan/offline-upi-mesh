@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.demo.upimesh.service.ProfileProperties;
 import com.demo.upimesh.service.SignupProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -46,6 +47,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 /**
  * Who may call what.
@@ -68,7 +70,8 @@ import java.nio.charset.StandardCharsets;
  * tokens are switched off.
  */
 @Configuration
-@EnableConfigurationProperties({SecurityProperties.class, RateLimitProperties.class, SignupProperties.class})
+@EnableConfigurationProperties({SecurityProperties.class, RateLimitProperties.class, SignupProperties.class,
+        ProfileProperties.class})
 public class SecurityConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
@@ -152,16 +155,27 @@ public class SecurityConfig {
         return new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
 
-    /** Checks signature, expiry, issuer, and that the token was not revoked by logout. */
+    /**
+     * Checks signature, expiry, issuer, and that the token was not revoked: by
+     * logout (this token) or by a password change (all older tokens of the user).
+     */
     @Bean
     JwtDecoder jwtDecoder(SecretKey key, TokenDenylist denylist) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        OAuth2TokenValidator<Jwt> notRevoked = jwt -> jwt.getId() != null && denylist.isRevoked(jwt.getId())
+        OAuth2TokenValidator<Jwt> notRevoked = jwt -> (jwt.getId() != null && denylist.isRevoked(jwt.getId()))
+                || (jwt.getSubject() != null && denylist.isRevokedForUser(jwt.getSubject(), issuedAt(jwt)))
                 ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Token has been revoked", null))
                 : OAuth2TokenValidatorResult.success();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefaultWithIssuer(SecurityProperties.ISSUER), notRevoked));
         return decoder;
+    }
+
+    /** Millisecond issue time if the token has it, else the standard whole-second "iat". */
+    static Instant issuedAt(Jwt jwt) {
+        Object ms = jwt.getClaim(JwtService.ISSUED_AT_MS);
+        if (ms instanceof Number n) return Instant.ofEpochMilli(n.longValue());
+        return jwt.getIssuedAt() != null ? jwt.getIssuedAt() : Instant.EPOCH;
     }
 
     /** Turns the token's "role" claim into a Spring authority such as ROLE_ADMIN. */

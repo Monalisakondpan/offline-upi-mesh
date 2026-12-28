@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record RateLimitProperties(
         @DefaultValue("5") int loginPerMinute,
         @DefaultValue("3") int registerPerMinute,
+        @DefaultValue("5") int credentialsPerMinute,
         @DefaultValue("60") int ingestPerMinute,
         @DefaultValue("300") int apiPerMinute) {
 }

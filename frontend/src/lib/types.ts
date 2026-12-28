@@ -24,6 +24,17 @@ export interface Me {
   account: Account | null
 }
 
+/** GET /api/me/profile */
+export interface Profile {
+  username: string
+  role: Role
+  vpa: string | null
+  holderName: string | null
+  memberSince: string
+  /** False for the shared demo logins, whose password and PIN stay as published. */
+  canChangeCredentials: boolean
+}
+
 export type TxStatus = 'RECEIVED' | 'DECRYPTED' | 'SETTLED' | 'REJECTED' | 'FAILED'
 
 export interface TransactionSummary {

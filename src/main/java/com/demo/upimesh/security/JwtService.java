@@ -26,6 +26,13 @@ import java.util.UUID;
 @Service
 public class JwtService {
 
+    /**
+     * Issue time in milliseconds. The standard "iat" claim has whole seconds only,
+     * which is too coarse to tell "before the password change" from "just after"
+     * (see TokenDenylist.revokeAllIssuedBefore).
+     */
+    public static final String ISSUED_AT_MS = "iat_ms";
+
     private final JwtEncoder encoder;
     private final SecurityProperties props;
 
@@ -43,6 +50,7 @@ public class JwtService {
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .id(UUID.randomUUID().toString())
+                .claim(ISSUED_AT_MS, now.toEpochMilli())
                 .claim("role", user.getRole().name());
         if (user.getVpa() != null) {
             claims.claim("vpa", user.getVpa());

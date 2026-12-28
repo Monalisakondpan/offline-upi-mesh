@@ -27,10 +27,12 @@ DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
 
 
 def make_token(sub="alice", role="USER", vpa="alice@demo", secret=SECRET, issuer=ISSUER,
-               exp_in=3600, jti=None) -> str:
+               exp_in=3600, jti=None, iat_ms=None) -> str:
     now = int(time.time())
     claims = {"sub": sub, "role": role, "iss": issuer, "iat": now, "exp": now + exp_in,
               "jti": jti or str(uuid.uuid4())}
+    if iat_ms is not None:
+        claims["iat_ms"] = iat_ms
     if vpa:
         claims["vpa"] = vpa
     return jwt.encode(claims, secret.encode(), algorithm="HS256")

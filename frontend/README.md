@@ -21,7 +21,9 @@ Set `BACKEND_URL` to proxy somewhere else, e.g. `BACKEND_URL=http://localhost:80
 
 Demo logins: `alice` / `bob` / `carol` / `dave` with password `demo1234`, or `admin` / `admin1234`.
 
-Or create your own account at `/signup` (the link is on the login page): the form checks what you type, then calls `POST /api/auth/register` and signs you in.
+Or create your own account at `/signup` (the link is on the login page): the form checks what you type, then calls `POST /api/auth/register` and signs you in. Your own account can change its password and UPI PIN on the Profile page (click your name in the top bar); the shared demo logins can't.
+
+Scan to pay: Home shows your UPI QR code (`upi://pay?pa=…`, the format every UPI app uses), optionally asking for an amount. On Send, **Scan QR** reads a code with the camera or from an uploaded picture, in the browser (jsQR, loaded only when the scanner opens).
 
 ## Scripts
 
@@ -54,6 +56,6 @@ src/
   store/        auth session (sessionStorage) and theme (localStorage)
   routes/       sign-in and role guards
   components/   layout shell and UI pieces
-  features/     feature screens (auth, …)
+  features/     feature screens (auth, pay, qr, profile, …)
   pages/        simple pages
 ```

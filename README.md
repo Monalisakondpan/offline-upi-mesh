@@ -45,10 +45,10 @@ Full walkthrough: [docs/how-it-works.md](docs/how-it-works.md).
 
 | Area | What's in it |
 |---|---|
-| **Payments** | Encrypted mesh packets, idempotent settlement, a payment state machine with an audit trail, UPI PIN with lockout, ledger reconciliation |
+| **Payments** | Encrypted mesh packets, idempotent settlement, a payment state machine with an audit trail, UPI PIN with lockout, ledger reconciliation, PDF receipts |
 | **Backend** | 4 Spring Boot microservices behind an NGINX gateway (load balancing, rate limits), PostgreSQL with Flyway, Redis cache and rate limiter, RabbitMQ queue with a transactional outbox, dead letters and scheduled jobs |
-| **Security** | JWT sign-in with USER and ADMIN roles, self-service sign-up, BCrypt passwords and PINs, token revocation on logout, per-user and per-IP rate limits |
-| **Web app** | React 19 + TypeScript: send money and watch it hop across the mesh, live notifications over WebSocket, history with search, an operator console with live charts, light and dark themes, accessible (axe-checked) |
+| **Security** | JWT sign-in with USER and ADMIN roles, self-service sign-up, BCrypt passwords and PINs, token revocation on logout, password change that signs out other sessions, per-user and per-IP rate limits |
+| **Web app** | React 19 + TypeScript: send money and watch it hop across the mesh, scan-to-pay with standard UPI QR codes, live notifications over WebSocket, history with search and receipts, a profile page (change password and PIN), an operator console with live charts, light and dark themes, accessible (axe-checked) |
 | **AI** | A tool-using agent that answers questions about your own payments, RAG over the docs (pgvector, hybrid search), an MCP server, and a QLoRA fine-tuned model that explains payments. All free and local (Ollama) |
 | **DevOps** | Docker Compose and Kubernetes (autoscaling, probes), a GitHub Actions pipeline (tests → images → vulnerability scan → full-stack and Kubernetes tests), Prometheus and Grafana with alerts |
 
@@ -63,7 +63,7 @@ Measured on a laptop. Each number links to how it was measured.
 | **~100× faster** key queries with composite indexes (24 ms → 0.24 ms on 500,000 rows) | [indexing](docs/indexing.md) |
 | **0.48 → 1.00** accuracy after fine-tuning a 0.5B model, on 120 held-out payments | [AI](docs/ai.md) |
 | **7 / 7** AI agent scenarios passed, including a prompt-injection check | [AI](docs/ai.md) |
-| **226** automated tests, plus 11 browser tests run against the full stack | [tests](docs/testing.md) |
+| **267** automated tests, plus 15 browser tests run against the full stack | [tests](docs/testing.md) |
 
 ## Tech stack
 

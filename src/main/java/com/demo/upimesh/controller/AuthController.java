@@ -66,7 +66,15 @@ public class AuthController {
             String pin) {}
 
     public record LoginResponse(String accessToken, String tokenType, long expiresInSeconds,
-                                String username, String role, String vpa) {}
+                                String username, String role, String vpa) {
+
+        /** The answer to a successful login, sign-up or password change. */
+        public static LoginResponse of(AppUser user, JwtService.IssuedToken token) {
+            return new LoginResponse(token.value(), "Bearer",
+                    Duration.between(Instant.now(), token.expiresAt()).toSeconds(),
+                    user.getUsername(), user.getRole().name(), user.getVpa());
+        }
+    }
 
     /**
      * Username + password in, signed access token out. Wrong username and wrong
@@ -88,10 +96,7 @@ public class AuthController {
         JwtService.IssuedToken token = jwtService.issue(user);
         log.info("Login: {} ({})", user.getUsername(), user.getRole());
         metrics.login(true);
-        return ResponseEntity.ok(new LoginResponse(
-                token.value(), "Bearer",
-                Duration.between(Instant.now(), token.expiresAt()).toSeconds(),
-                user.getUsername(), user.getRole().name(), user.getVpa()));
+        return ResponseEntity.ok(LoginResponse.of(user, token));
     }
 
     /**
@@ -109,10 +114,7 @@ public class AuthController {
             return ResponseEntity.status(status).body(Map.of("error", e.code(), "message", e.getMessage()));
         }
         JwtService.IssuedToken token = jwtService.issue(user);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new LoginResponse(
-                token.value(), "Bearer",
-                Duration.between(Instant.now(), token.expiresAt()).toSeconds(),
-                user.getUsername(), user.getRole().name(), user.getVpa()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(LoginResponse.of(user, token));
     }
 
     /** Revokes the token used for this request; it stops working immediately. */

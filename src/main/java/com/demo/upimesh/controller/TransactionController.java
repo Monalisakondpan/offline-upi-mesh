@@ -6,6 +6,10 @@ import com.demo.upimesh.model.TransactionStatus;
 import com.demo.upimesh.model.TransactionView;
 import com.demo.upimesh.security.CurrentUser;
 import com.demo.upimesh.service.LedgerService;
+import com.demo.upimesh.service.ReceiptService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -15,6 +19,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 @RestController
@@ -22,9 +27,11 @@ import java.util.Set;
 public class TransactionController {
 
     private final LedgerService ledger;
+    private final ReceiptService receipts;
 
-    public TransactionController(LedgerService ledger) {
+    public TransactionController(LedgerService ledger, ReceiptService receipts) {
         this.ledger = ledger;
+        this.receipts = receipts;
     }
 
     /** ADMIN: the latest 20 of everyone's. USER: their own latest 20, sent or received. */
@@ -82,8 +89,25 @@ public class TransactionController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<TransactionView> get(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
-        CurrentUser me = CurrentUser.from(jwt);
-        return ResponseEntity.of(ledger.find(id).filter(tx -> me.isAdmin()
-                || (me.vpa() != null && (me.vpa().equals(tx.senderVpa()) || me.vpa().equals(tx.receiverVpa())))));
+        return ResponseEntity.of(visible(id, CurrentUser.from(jwt)));
+    }
+
+    /** The same transaction as a PDF receipt, with the same access rule (404 if not yours). */
+    @GetMapping("/{id}/receipt")
+    public ResponseEntity<byte[]> receipt(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        return visible(id, CurrentUser.from(jwt))
+                .map(tx -> ResponseEntity.ok()
+                        .contentType(MediaType.APPLICATION_PDF)
+                        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                                .filename(ReceiptService.fileName(tx)).build().toString())
+                        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                        .body(receipts.render(tx)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** ADMIN sees every transaction; a USER only those they sent or received. */
+    private Optional<TransactionView> visible(long id, CurrentUser me) {
+        return ledger.find(id).filter(tx -> me.isAdmin()
+                || (me.vpa() != null && (me.vpa().equals(tx.senderVpa()) || me.vpa().equals(tx.receiverVpa()))));
     }
 }

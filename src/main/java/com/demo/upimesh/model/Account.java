@@ -80,4 +80,10 @@ public class Account {
         pinLocked = false;
         pinFailedAttempts = 0;
     }
+
+    /** A new PIN, set by the account holder: {@code pinHash} is BCrypt(SHA-256-hex(PIN)). */
+    public void changePin(String pinHash) {
+        this.pinHash = pinHash;
+        this.pinFailedAttempts = 0;
+    }
 }

@@ -7,14 +7,20 @@ export interface SignupForm {
 
 type Errors = Partial<Record<keyof SignupForm, string>>
 
-/** Client-side checks only: this demo has no sign-up endpoint. */
+/** The password rule, shared with "Change password" on the profile page. */
+export const PASSWORD_RULE = 'Use at least 8 characters, with a letter and a number.'
+
+export function passwordOk(pw: string): boolean {
+  return pw.length >= 8 && pw.length <= 100 && /[a-z]/i.test(pw) && /\d/.test(pw)
+}
+
+/** The same rules the server applies (AuthController.RegisterRequest), checked before sending. */
 export function validate(f: SignupForm): Errors {
   const e: Errors = {}
   const name = f.fullName.trim()
   if (name.length < 2 || name.length > 60) e.fullName = 'Enter your name (2 to 60 characters).'
   if (!/^[a-z0-9]{3,20}$/.test(f.username)) e.username = 'Use 3 to 20 lowercase letters or digits.'
-  if (f.password.length < 8 || !/[a-z]/i.test(f.password) || !/\d/.test(f.password))
-    e.password = 'Use at least 8 characters, with a letter and a number.'
+  if (!passwordOk(f.password)) e.password = PASSWORD_RULE
   if (!/^\d{4}$/.test(f.pin)) e.pin = 'The UPI PIN is exactly 4 digits.'
   return e
 }

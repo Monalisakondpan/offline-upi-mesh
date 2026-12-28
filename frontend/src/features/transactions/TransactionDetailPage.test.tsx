@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from '../../App'
 import { useAuth } from '../../store/auth'
 import { detail, directory } from '../../test/fixtures'
@@ -50,5 +51,49 @@ describe('payment detail page', () => {
     mockFetch({ 'GET /api/directory': [200, directory] })
     renderAt(<App />, '/history/999')
     expect(await screen.findByRole('alert')).toHaveTextContent('Payment #999 was not found, or it is not one of yours.')
+  })
+  describe('receipt', () => {
+    const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+    let clicked: string[]
+
+    beforeEach(() => {
+      clicked = []
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:receipt'), revokeObjectURL: vi.fn() }))
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this.download)
+      })
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    function stub(receipt: () => Response) {
+      const seen: { url: string; auth?: string }[] = []
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+        seen.push({ url, auth: (init?.headers as Record<string, string> | undefined)?.Authorization })
+        if (url === '/api/transactions/101') return json(200, detail())
+        if (url === '/api/directory') return json(200, directory)
+        if (url === '/api/transactions/101/receipt') return receipt()
+        return json(404, { error: 'not_found' })
+      }))
+      return seen
+    }
+
+    it('downloads the PDF with the sign-in token, under the server\'s file name', async () => {
+      const seen = stub(() => new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="upi-receipt-101.pdf"' },
+      }))
+      renderAt(<App />, '/history/101')
+      await userEvent.click(await screen.findByRole('button', { name: /Download receipt/ }))
+      await waitFor(() => expect(clicked).toEqual(['upi-receipt-101.pdf']))
+      expect(seen.find((c) => c.url.endsWith('/receipt'))?.auth).toBe('Bearer tok-alice')
+    })
+
+    it('says so when the download fails', async () => {
+      stub(() => json(503, { error: 'unavailable' }))
+      renderAt(<App />, '/history/101')
+      await userEvent.click(await screen.findByRole('button', { name: /Download receipt/ }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('The service is temporarily unavailable.')
+      expect(clicked).toEqual([])
+    })
   })
 })

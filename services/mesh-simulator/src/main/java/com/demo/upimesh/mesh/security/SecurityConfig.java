@@ -72,7 +72,7 @@ public class SecurityConfig {
         }
         SecretKey key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        OAuth2TokenValidator<Jwt> notRevoked = jwt -> jwt.getId() != null && revoked.isRevoked(jwt.getId())
+        OAuth2TokenValidator<Jwt> notRevoked = jwt -> revoked.isRevoked(jwt)
                 ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Token has been revoked", null))
                 : OAuth2TokenValidatorResult.success();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(

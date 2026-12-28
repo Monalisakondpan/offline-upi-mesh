@@ -10,7 +10,7 @@ offline-upi-mesh/
 ├── services/ai-assistant/                   Python FastAPI: RAG over docs/, tool-using agent, MCP server
 ├── finetune/                                QLoRA fine-tuning: dataset, training, evaluation, Colab notebook
 ├── frontend/                                React + TypeScript web app (Vite); Dockerfile + nginx/ for its image
-│   ├── src/features/                        One folder per area: auth, pay, transactions, mesh, live, admin, assistant
+│   ├── src/features/                        One folder per area: auth, pay, qr, profile, transactions, mesh, live, admin, assistant
 │   └── e2e/                                 Playwright browser tests against the full stack (+ axe)
 ├── gateway/nginx.conf.template              API gateway: routing, load balancing, rate limits, request ids
 ├── Dockerfile                               One multi-stage, non-root image recipe for every service

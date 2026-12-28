@@ -76,3 +76,31 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
   return data as T
 }
+
+/**
+ * Downloads a file from the API (with the bearer token, which a plain link
+ * cannot send) and hands it to the browser as a download.
+ */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const session = useAuth.getState().session
+  let res: Response
+  try {
+    res = await fetch(path, { headers: session ? { Authorization: `Bearer ${session.token}` } : {} })
+  } catch {
+    throw new ApiError(0, 'network_error', FRIENDLY[0]!)
+  }
+  if (!res.ok) {
+    if (res.status === 401) useAuth.getState().signOut()
+    throw new ApiError(res.status, `http_${res.status}`, FRIENDLY[res.status] ?? `Download failed (${res.status}).`)
+  }
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  // Give the browser a moment to start the download before freeing the file.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}

@@ -108,8 +108,8 @@ Set `BACKEND_URL` to use another gateway, e.g. `BACKEND_URL=http://localhost:808
 
 | Command | What it does |
 |---|---|
-| `npm test` / `npm run test:coverage` | 74 component tests (Vitest, jsdom); coverage floor 85 % of lines |
-| `npm run e2e` | 11 browser tests (Playwright) against the running stack; `BASE_URL` picks the gateway |
+| `npm test` / `npm run test:coverage` | 97 component tests (Vitest, jsdom); coverage floor 85 % of lines |
+| `npm run e2e` | 15 browser tests (Playwright) against the running stack; `BASE_URL` picks the gateway |
 | `npm run screenshots` | Refreshes the pictures in `docs/images/` |
 | `npm run lint` / `npm run typecheck` / `npm run build` | oxlint, TypeScript strict, production build |
 

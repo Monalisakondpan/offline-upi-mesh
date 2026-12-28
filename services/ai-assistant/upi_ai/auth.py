@@ -15,6 +15,7 @@ import jwt
 log = logging.getLogger(__name__)
 
 REVOKED_PREFIX = "upi:jwt:revoked:"        # written by payment-service on logout
+USER_CUTOFF_PREFIX = "upi:jwt:user-cutoff:"  # password change: tokens issued before it (epoch ms)
 
 
 class AuthError(Exception):
@@ -44,9 +45,12 @@ def verify(token: str, secret: str, issuer: str, redis=None) -> Principal:
         raise AuthError("invalid token") from e
 
     jti = claims.get("jti")
-    if jti and redis is not None:
+    if redis is not None:
         try:
-            if redis.exists(REVOKED_PREFIX + jti):
+            if jti and redis.exists(REVOKED_PREFIX + jti):
+                raise AuthError("token revoked")
+            cutoff = redis.get(USER_CUTOFF_PREFIX + claims["sub"])
+            if cutoff is not None and _issued_at_ms(claims) < int(cutoff):
                 raise AuthError("token revoked")
         except AuthError:
             raise
@@ -55,6 +59,14 @@ def verify(token: str, secret: str, issuer: str, redis=None) -> Principal:
 
     return Principal(username=claims["sub"], role=claims.get("role", "USER"),
                      vpa=claims.get("vpa"), token=token, jti=jti)
+
+
+def _issued_at_ms(claims: dict) -> int:
+    """payment-service puts the issue time in milliseconds in "iat_ms"; "iat" has whole seconds."""
+    ms = claims.get("iat_ms")
+    if isinstance(ms, (int, float)):
+        return int(ms)
+    return int(claims.get("iat", 0)) * 1000
 
 
 def bearer(header: str | None) -> str:

@@ -1,6 +1,6 @@
 import { LogOut } from 'lucide-react'
 import { Suspense } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { useLogout } from '../../features/auth/useLogout'
 import { LiveIndicator } from '../../features/live/LiveIndicator'
 import { LiveUpdates } from '../../features/live/LiveUpdates'
@@ -68,7 +68,8 @@ export function AppShell() {
           <div className="flex items-center gap-1">
             <LiveIndicator />
             <ThemeToggle />
-            <div className="ml-1 flex items-center gap-2 rounded-xl px-2 py-1" title={session.vpa ?? session.username}>
+            <Link to="/profile" className="ml-1 flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-raised" title="Your profile">
+              <span className="sr-only">Your profile: </span>
               <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">
                 {initials(session.username)}
               </span>
@@ -76,7 +77,7 @@ export function AppShell() {
                 <span className="text-sm font-semibold text-ink capitalize">{session.username}</span>
                 <span className="text-xs text-muted">{session.vpa ?? 'Administrator'}</span>
               </span>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={logout}

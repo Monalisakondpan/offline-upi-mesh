@@ -9,6 +9,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.messaging.converter.MappingJackson2MessageConverter;
 import org.springframework.messaging.simp.stomp.*;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
 
 /** Live updates: the right people get the right events, and nobody else. */
@@ -80,7 +82,7 @@ class WebSocketTest {
 
     @Test
     void revokedTokenIsRefused() {
-        when(revoked.isRevoked("gone")).thenReturn(true);
+        when(revoked.isRevoked(argThat((Jwt jwt) -> "gone".equals(jwt.getId())))).thenReturn(true);
         String token = TestTokens.token("bob", "USER", "bob@demo", "upi-offline-mesh", "gone");
         assertThrows(Exception.class, () -> connect(token).subscribe("/user/queue/payments",
                 new StompSessionHandlerAdapter() {}).getSubscriptionId());

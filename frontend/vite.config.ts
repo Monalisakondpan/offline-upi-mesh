@@ -34,6 +34,9 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     restoreMocks: true,
+    // The first test to open an admin page loads it lazily, charts included; on a
+    // busy machine running all files in parallel that can pass the 5 s default.
+    testTimeout: 15_000,
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',

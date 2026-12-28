@@ -16,6 +16,16 @@ two sign-ups racing for one username, and a new user never gets the ADMIN role
 (`SignupTest`). `upi.signup.max-users` caps the number of logins so a public demo cannot be
 filled with throwaway accounts, and `upi.signup.enabled=false` turns sign-up off.
 
+**Changing the password** (`POST /api/me/password`, on the Profile page) needs the current
+password and follows the sign-up rules. It also **signs out every other session**: a JWT
+can't be deleted, so the server stores "tokens of this user issued before now are invalid"
+in Redis (`upi:jwt:user-cutoff:{username}`, kept for one token lifetime) and the token check
+rejects older tokens; mesh-simulator, notification-service and the AI assistant check the same key, so the old sessions stop working everywhere (`RevokedTokensTest` in each Java service, `test_auth_and_limits.py`). Tokens carry their issue time in milliseconds (`iat_ms`) because the
+standard `iat` has whole seconds only, too coarse to tell "just before" from "just after".
+The answer is a fresh token, so the browser that made the change stays signed in
+(`ProfileTest`). The shared demo logins (`upi.profile.protected-users`) can't change their
+password or PIN, so the published ones keep working for everyone.
+
 ```json
 { "iss": "upi-offline-mesh", "sub": "alice", "role": "USER", "vpa": "alice@demo",
   "iat": 1765871234, "exp": 1765874834, "jti": "0b7c…" }
@@ -41,7 +51,8 @@ Two roles, enforced in `SecurityConfig` for each URL, plus ownership checks in t
 |---|---|---|
 | Send money (`POST /api/demo/send`) | from **their own account only** | ✗ (has no account) |
 | Own balance (`GET /api/me`) | ✓ | ✓ (no account) |
-| Transactions | only ones they sent or received | all |
+| Transactions and their PDF receipts | only ones they sent or received | all |
+| Change own password / UPI PIN | ✓ (not the shared demo logins) | ✗ (demo login; has no PIN) |
 | Someone else's transaction by id | **404**, so ids can't be probed | ✓ |
 | All accounts (`GET /api/accounts`) | ✗ 403 | ✓ |
 | Unlock a PIN, reset the mesh | ✗ 403 | ✓ |
@@ -56,6 +67,9 @@ in the same database transaction as the payment.
 - Wrong PIN → `REJECTED (invalid_pin)`, and no money moves.
 - **3 wrong PINs in a row lock the PIN** (`invalid_pin_now_locked`, then `pin_locked`)
   until an admin unlocks it. A correct PIN resets the counter.
+- **Changing the PIN** (`POST /api/me/pin`) needs the current PIN, and a wrong one counts
+  towards the same lock, so a session left open cannot be used to guess it. The account row
+  is locked during the change, as in a payment, so the two cannot interleave.
 - Known trade-off: anyone with the server's public key can create packets, so an attacker
   could lock someone's PIN on purpose with three bad packets. Real UPI accepts the same
   trade-off: PIN lockouts protect the money first, at the cost of availability.
@@ -70,6 +84,7 @@ request spends one. Short bursts are allowed; sustained floods get **HTTP 429** 
 |---|---|---|---|
 | `POST /api/auth/login` | 5 / min | client IP | password guessing |
 | `POST /api/auth/register` | 3 / min | client IP | mass account creation |
+| `POST /api/me/password`, `/api/me/pin` | 5 / min | user | guessing the current password or PIN |
 | `POST /api/bridge/ingest` | 60 / min | user | one bridge flooding the server |
 | any other `/api/**` | 300 / min | user or IP | general abuse |
 
