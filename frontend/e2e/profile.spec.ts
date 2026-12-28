@@ -13,8 +13,12 @@ async function newUser(browser: Browser, baseURL: string) {
   const body = await res.json()
   const session = { token: body.accessToken, username, role: body.role, vpa: body.vpa, expiresAt: Date.now() + body.expiresInSeconds * 1000 }
   const context = await browser.newContext({ acceptDownloads: true })
+  // Only when the tab has no session yet: the script runs again on every reload,
+  // and must not put back a token the app has since replaced.
   await context.addInitScript((s) => {
-    sessionStorage.setItem('upimesh-session', JSON.stringify({ state: { session: s }, version: 0 }))
+    if (!sessionStorage.getItem('upimesh-session')) {
+      sessionStorage.setItem('upimesh-session', JSON.stringify({ state: { session: s }, version: 0 }))
+    }
   }, session)
   return { page: await context.newPage(), username, token: body.accessToken as string }
 }
@@ -84,8 +88,10 @@ test('a new user changes their PIN and password from the profile page', async ({
   await expect(page.getByRole('status').filter({ hasText: 'Password changed' })).toBeVisible()
 
   // This browser stays signed in (new token); the old token no longer works.
+  // The details come from the server, so they only show with a valid token.
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await expect(page.getByRole('main').getByText('Profile Tester')).toBeVisible()
+  await expect(page).toHaveURL(/\/profile$/)
   // Every service checks it: the bank (payment-service) and the mesh (mesh-simulator).
   for (const path of ['/api/me', '/api/mesh/state']) {
     const old = await page.request.get(path, { headers: { Authorization: `Bearer ${token}` } })
